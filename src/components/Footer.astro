@@ -1,0 +1,68 @@
+---
+// DS §1, product-site footer: a brand column, then Tools, Resources, About, and
+// Legal, over the exact credit line. Tools stays empty—an unused track on desktop,
+// nothing below it—because §1 fills it only on a site with tool pages.
+const repo = 'https://github.com/TGWAB/bahahaha.com';
+const year = new Date().getFullYear();
+const columns = [
+  {
+    title: 'Resources',
+    links: [
+      { href: '/docs/', label: 'Docs' },
+      { href: `${repo}/issues`, label: 'Support' },
+    ],
+  },
+  {
+    title: 'About',
+    links: [
+      { href: '/docs/#how-it-works', label: 'How it works' },
+      { href: '/#pass-the-laugh-along', label: 'Make a link' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { href: '/privacy/', label: 'Privacy' },
+      { href: '/terms/', label: 'Terms' },
+    ],
+  },
+];
+---
+
+<footer class="site-footer">
+  <div class="mx-auto max-w-site px-4 pt-10 pb-4 tab:px-6">
+    <div class="grid grid-cols-2 gap-x-6 gap-y-8 tab:grid-cols-3 desk:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+      <div class="col-span-2 tab:col-span-3 desk:col-span-1">
+        <a class="inline-flex min-h-11 items-center gap-2 font-display text-base font-extrabold" href="/">
+          <img src="/favicon.svg" alt="" width="26" height="26" />
+          bahahaha.com
+        </a>
+        <p class="mt-1 mb-4">The reply link for absurd takes.</p>
+        <a class="repo-button" href={repo} target="_blank" rel="noopener" aria-label="bahahaha.com on GitHub">
+          <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+          </svg>
+          GitHub
+        </a>
+      </div>
+      <div class="hidden desk:block"></div>
+      {
+        columns.map(({ title, links }) => (
+          <nav aria-label={title}>
+            <p class="font-display font-extrabold text-[#ffe14a]">{title}</p>
+            <ul>
+              {links.map(({ href, label }) => (
+                <li>
+                  <a class="inline-flex min-h-11 min-w-11 items-center" href={href}>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))
+      }
+    </div>
+    <p class="credit mt-8 border-t border-[#ffe14a] pt-2 text-center">© {year} | Created with ❤️ by <a href="https://michalferber.dev/" target="_blank" rel="noopener">Michal Ferber</a>, aka <a href="https://techguywithabeard.com/" target="_blank" rel="noopener">TechGuyWithABeard</a>.</p>
+  </div>
+</footer>

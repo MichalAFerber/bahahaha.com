@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#ffe14a"/>
-  <circle cx="32" cy="34" r="22" fill="#e10600" stroke="#111" stroke-width="4"/>
-  <text x="32" y="41" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-size="18" fill="#fff8e7">HA</text>
-</svg>

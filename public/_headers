@@ -1,0 +1,52 @@
+# Cloudflare Pages security headers—DEV-STANDARDS §12
+# Astro copies this file to the build root, where Pages reads it.
+#
+# Platform facts this file depends on—do not "clean these up":
+#   • Limits: 100 header rules; 2,000 characters per LINE. Never wrap the
+#     CSP—a wrapped line is silently dropped, taking the whole policy with it.
+#   • Pages injects `Access-Control-Allow-Origin: *` on static assets. We unset it.
+#   • These headers do NOT apply to Pages Functions responses. The one Function,
+#     functions/at/[[path]].js, sends the `/*` block below itself, from a module
+#     that scripts/generate-site-headers.mjs builds out of this file.
+#   • ONE Content-Security-Policy block, for /*. Pages joins duplicate headers
+#     with a comma and comma-joined CSPs are enforced as their INTERSECTION—a
+#     per-page "loosened" policy tightens the site instead of relaxing it.
+#   • No Strict-Transport-Security here on purpose. HSTS is owned at the zone:
+#     SSL/TLS → Edge Certificates → HTTP Strict Transport Security. 12 months +
+#     include subdomains; preload only once every subdomain is HTTPS-only. Two
+#     sources = two STS headers, and RFC 6797 §8.1 makes the UA honor only the
+#     FIRST—a silent downgrade you cannot see.
+#
+# challenges.cloudflare.com is in every TGWAB policy (§12), although this site has
+# no form to protect. Directives left unstated fall back to default-src 'none'.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: accelerometer=(), autoplay=(), browsing-topics=(), camera=(), display-capture=(), encrypted-media=(), geolocation=(), gyroscope=(), idle-detection=(), local-fonts=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://plausible.tgwab.us https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://plausible.tgwab.us; manifest-src 'self'; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  ! Access-Control-Allow-Origin
+
+# --- Indexing: pages.dev is never a canonical host (§11) ---------------------
+# Cloudflare adds X-Robots-Tag: noindex to PREVIEW deployments only. The
+# production <project>.pages.dev is NOT covered and IS indexable—verified.
+# A :placeholder matches exactly one host label.
+#   :project           -> myproject.pages.dev          (production)
+#   :version.:project  -> 373f31e2.myproject.pages.dev (hash + branch aliases)
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+# Astro content-hashes everything under /_astro, so this is safe to pin forever.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# RFC 9116 §2.3—security.txt MUST be text/plain with charset=utf-8.
+/.well-known/security.txt
+  Content-Type: text/plain; charset=utf-8

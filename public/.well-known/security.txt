@@ -1,0 +1,6 @@
+# DEV-STANDARDS §11—RFC 9116. public/_headers serves this as text/plain; charset=utf-8.
+# Renew Expires before it passes, and keep it under one year out.
+Contact: mailto:security@techguywithabeard.com
+Expires: 2027-12-15T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://bahahaha.com/.well-known/security.txt

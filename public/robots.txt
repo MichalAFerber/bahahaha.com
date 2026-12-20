@@ -1,0 +1,7 @@
+# DEV-STANDARDS §11—robots.txt.
+# Reply links (/at/…) stay crawlable on purpose: they answer with
+# X-Robots-Tag: noindex, and a crawler has to fetch a page to see that.
+User-agent: *
+Allow: /
+
+Sitemap: https://bahahaha.com/sitemap-index.xml

@@ -1,0 +1,103 @@
+---
+import Base from '../layouts/Base.astro';
+
+const repo = 'https://github.com/TGWAB/bahahaha.com';
+const source = `${repo}/blob/main/src/features`;
+---
+
+<Base
+  title="Docs — bahahaha.com"
+  description="How reply links work, the five laughs, sound and haptics, and the limits of a site with one joke."
+>
+  <article class="prose">
+    <h1>How to laugh at something.</h1>
+    <p>
+      There is a big red button. There is also a link that says what the button is laughing at. That
+      is the whole product.
+    </p>
+
+    <h2 id="how-it-works">How reply links work</h2>
+    <p>Put the thing you are laughing at after <code>/at/</code>, with hyphens for spaces:</p>
+    <p><code>https://bahahaha.com/at/your-crypto-pitch</code></p>
+    <p>
+      The page then says “Someone is laughing at your crypto pitch.” So does the preview card, when
+      you paste the link into a chat or a post that shows one. The picture on the card is the same
+      for every link.
+    </p>
+    <p>
+      You don’t have to write the address by hand. Type the phrase under <a
+        href="/#pass-the-laugh-along">Pass the laugh along</a
+      > and the link appears as you type. <strong>Copy Link</strong> copies exactly what the box shows.
+      <strong>Share</strong> appears if your browser can share, and it sends the same link with the line
+      it will show. If you leave the box empty, you get a link to the page you are on.
+    </p>
+    <p>
+      <code>https://bahahaha.com/?at=your+crypto+pitch</code> also works on the page, but its preview card
+      shows the plain line.
+    </p>
+
+    <h2 id="tiers">The five laughs</h2>
+    <p>Each press goes one tier further. The fifth repeats until you stop or reload the page.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Tier</th><th scope="col">Laugh</th><th scope="col">Button</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>Polite Corporate Chuckle</td><td>heh</td></tr>
+        <tr><td>2</td><td>Genuine Snort</td><td>HA</td></tr>
+        <tr><td>3</td><td>Sitcom Studio Laugh</td><td>HAHA</td></tr>
+        <tr><td>4</td><td>Unhinged Cackle</td><td>AHAHA</td></tr>
+        <tr><td>5</td><td>Full Supervillain Monologue Laugh</td><td>MWA</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="sound">Sound and haptics</h2>
+    <p>
+      Your browser makes every laugh from scratch when you press the button, so there are no
+      recordings to download. Phones that allow it also buzz along. The <strong>Sound</strong> button
+      at the top turns both off, and it starts on again at your next visit.
+    </p>
+    <p>
+      On an iPhone, the silent switch can mute the laughs too, and Safari does not support the buzz.
+    </p>
+
+    <h2 id="limits">Limits</h2>
+    <ul>
+      <li>
+        The link maker keeps letters, numbers, and emoji. It turns everything else into hyphens, and
+        it writes in lowercase.
+      </li>
+      <li>It keeps the first 80 characters or so and stops at the end of a word.</li>
+      <li>
+        A headline shows up to 88 characters. A longer address is cut at a word, with an ellipsis.
+      </li>
+      <li>Hyphens and underscores always become spaces, so “co-worker” arrives as “co worker.”</li>
+      <li>
+        The phrase is part of the address, so anyone with the link can read it and change it. The <a
+          href="/privacy/">Privacy Policy</a
+        > says who else can see it.
+      </li>
+    </ul>
+
+    <h2 id="looks">Looks and motion</h2>
+    <p>
+      The page follows your system’s light or dark setting until you press the sun or moon button, and
+      then it remembers your choice. If your system asks for reduced motion, nothing bounces.
+    </p>
+
+    <h2 id="help">Help, bugs, and the source</h2>
+    <p>
+      Report a problem or ask a question on <a href={`${repo}/issues`} target="_blank" rel="noopener"
+        >GitHub Issues</a
+      >. The code is open source under the MIT License: <a
+        href={`${source}/laugh.js`}
+        target="_blank"
+        rel="noopener">the laugh button</a
+      >, <a href={`${source}/reply-link.js`} target="_blank" rel="noopener">the link maker</a>, and <a
+        href={`${source}/phrase.js`}
+        target="_blank"
+        rel="noopener">the phrase rules</a
+      >.
+    </p>
+  </article>
+</Base>

@@ -1,0 +1,4 @@
+# DEV-STANDARDS §11—ads.txt.
+# TGWAB properties do not run programmatic ads.
+# There are no authorized digital sellers of inventory on this domain.
+# This file exists only to declare that fact and block inventory spoofing.
