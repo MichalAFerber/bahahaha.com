@@ -1,0 +1,100 @@
+# TGWAB CI: DEV-STANDARDS §15.
+#
+# The job is named `ci` because .github/ruleset-main.json requires the status check
+# "ci" (§4). Rename one and you must rename both, or merges block forever.
+#
+# Pull requests only, with no `push: [main]` (§15): the ruleset's strict check means a
+# PR merges only after `ci` passed on the current main, and the squash writes that same
+# tree. Nothing deploys from here either. deploy.yml is the one deploy path (§4).
+#
+# Actions are pinned to a commit SHA, because a tag can move. Dependabot keeps them
+# current.
+
+name: ci
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2                # the merge commit plus both parents, for scope below
+
+      # DOCS-ONLY SKIP (§15). The job still runs and reports success, so the required
+      # check resolves. Never `paths-ignore` instead: a required workflow that does not
+      # run leaves its check pending, and the PR can never merge. --no-renames lists a
+      # moved file's old path too, so src/x.js -> docs/x.md is not docs-only.
+      - name: Docs-only change?
+        id: scope
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          changed="$(git diff --no-renames --name-only HEAD^1 HEAD)"
+          if grep -qvE '^(docs/.*|[^/]+\.md|LICENSE|\.github/ISSUE_TEMPLATE/.*)$' <<<"$changed"; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=docs-only change (§15)::build and tests skipped; the job still reports success."
+          fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scope.outputs.code == 'true'
+        with:
+          node-version-file: .nvmrc     # never a hardcoded node-version: (§15)
+          cache: npm
+
+      - run: npm ci
+        if: steps.scope.outputs.code == 'true'
+      - run: npm run lint
+        if: steps.scope.outputs.code == 'true'
+      - run: npm test
+        if: steps.scope.outputs.code == 'true'
+      - run: npm run build
+        if: steps.scope.outputs.code == 'true'
+
+      # §2: built output must be free of runtime code generation.
+      - run: ./scripts/no-eval.sh dist
+        if: steps.scope.outputs.code == 'true'
+
+      # §1: no mailto: anywhere in built output except security.txt.
+      - name: no mailto in built output
+        if: steps.scope.outputs.code == 'true'
+        run: |
+          set -euo pipefail
+          hits="$(grep -rn 'mailto:' dist \
+            | grep -v '/\.well-known/security\.txt:' || true)"
+          if [ -n "$hits" ]; then echo "::error::mailto: link in built output (§1)"; echo "$hits"; exit 1; fi
+
+      # §15: every DS §N citation must exist. Not gated on `code`, because its input is
+      # markdown, which is what a docs-only change touches.
+      - run: ./scripts/check-citations.sh
+
+      # §15: the harness drives the built site on `wrangler pages dev`, under the real
+      # _headers, _routes.json, and Pages Function.
+      - run: npx playwright install --with-deps chromium
+        if: steps.scope.outputs.code == 'true'
+      - run: npm run test:e2e
+        if: steps.scope.outputs.code == 'true'
+
+      # §15: the full tree, dev dependencies included, because the build toolchain's
+      # output is what ships.
+      - run: npm audit --audit-level=high
+        if: steps.scope.outputs.code == 'true'
+
+      - name: wrangler top-level config
+        if: steps.scope.outputs.code == 'true'
+        run: python3 scripts/check-wrangler-toplevel.py wrangler.jsonc

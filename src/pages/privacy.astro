@@ -1,0 +1,72 @@
+---
+import Base from '../layouts/Base.astro';
+
+const issues = 'https://github.com/TGWAB/bahahaha.com/issues';
+---
+
+<Base
+  title="Privacy Policy — bahahaha.com"
+  description="No accounts, no cookies, no uploads. The one thing to know: the phrase in a reply link is part of the web address."
+>
+  <article class="prose">
+    <h1>Privacy Policy</h1>
+    <p>
+      This site has no accounts, sets no cookies, and takes no uploads. The laughs are made in your
+      browser. There is one thing to know before you send a link.
+    </p>
+
+    <h2 id="phrase">The phrase is in the address</h2>
+    <p>
+      A reply link carries its phrase in the web address, so it is not private. These can see it:
+    </p>
+    <ul>
+      <li>
+        <strong>Anyone with the link</strong>, including the app you send it through. Many apps open
+        the link themselves to draw the preview card.
+      </li>
+      <li>
+        <strong>Cloudflare</strong>, which hosts the site. A small program there reads the phrase to
+        write the headline and the preview card. It does not store or log the phrase. Cloudflare also
+        handles ordinary request data, such as your IP address, to deliver any page.
+      </li>
+      <li>
+        <strong>Our page counter</strong>, which records the address of each page that is opened,
+        phrase included.
+      </li>
+    </ul>
+    <p>Don’t put anything in a link that you wouldn’t say in front of the group chat.</p>
+    <p>
+      What you type under “Pass the laugh along” stays in your browser until you copy, share, or open
+      the link.
+    </p>
+
+    <h2 id="analytics">Counting visits</h2>
+    <p>
+      We count visits with <a href="https://plausible.io/data-policy" target="_blank" rel="noopener"
+        >Plausible</a
+      >, on our own server at plausible.tgwab.us. It is cookieless, which is why there is no consent
+      banner. It records the page address, the site that linked to it, a rough location worked out from
+      your IP address, and the type of browser and device. It does not store the IP address, and it does
+      not follow you to other sites.
+    </p>
+
+    <h2 id="device">What stays on your device</h2>
+    <p>
+      If you choose light or dark with the button at the top, your browser saves that one word in its
+      local storage. It is never sent anywhere. Clearing this site’s data removes it.
+    </p>
+
+    <h2 id="nothing-else">Nothing else</h2>
+    <p>
+      There are no ads, no trackers from other companies, and no list of who laughed at what. The
+      fonts and pictures come from this site.
+    </p>
+
+    <h2 id="questions">Questions and changes</h2>
+    <p>
+      Ask on <a href={issues} target="_blank" rel="noopener">GitHub Issues</a>, which is public. If
+      any of this changes, this page changes with it.
+    </p>
+    <p>Last updated December 20, 2026.</p>
+  </article>
+</Base>

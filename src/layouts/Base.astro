@@ -1,0 +1,89 @@
+---
+// The DS §11 head kit and the §8 analytics tag, for every page. On a reply link,
+// functions/at/[[path]].js rewrites the title, the descriptions, the og: and
+// twitter: tags, and the home page's h1; it finds them by the names used here.
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/global.css';
+
+const { title, description, heading, missing = false, jsonLd } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL('/og.png', Astro.site).href;
+const structured = jsonLd ?? {
+  '@type': 'WebPage',
+  name: title,
+  description,
+  url: canonical,
+  isPartOf: { '@type': 'WebSite', name: 'bahahaha.com', url: Astro.site.href },
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {missing ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffe14a" />
+    <script is:inline>
+      // Before first paint, so a saved choice never flashes the other theme.
+      try {
+        const saved = localStorage.getItem('theme');
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+      } catch {
+        // Storage is blocked: follow the system.
+      }
+    </script>
+
+    <link
+      rel="preload"
+      href="/fonts/JetBrainsMono-ExtraBold.latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="bahahaha.com" />
+    <meta property="og:title" content={heading ?? title} />
+    <meta property="og:description" content={description} />
+    {!missing && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A big red button that says HA, beside the words: Someone is laughing at this." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={heading ?? title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:creator" content="@michalaferber" />
+
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({ '@context': 'https://schema.org', ...structured })}
+    />
+
+    <script
+      defer
+      data-domain="bahahaha.com"
+      src="https://plausible.tgwab.us/js/script.js"></script>
+  </head>
+  <body>
+    <slot name="skip">
+      <a class="skip-link" href="#main">Skip to content</a>
+    </slot>
+    <Header><slot name="tools" /></Header>
+    <main class="column flex-[1_0_auto]" id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

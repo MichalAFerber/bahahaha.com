@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+
+const repo = 'https://github.com/TGWAB/bahahaha.com';
+---
+
+<Base
+  title="Terms of Use — bahahaha.com"
+  description="It is a joke, it is free, and it comes with no warranty. Please laugh at the pitch, not the person."
+>
+  <article class="prose">
+    <h1>Terms of Use</h1>
+    <p>It is a joke, it is free, and using it means you agree to the few rules below.</p>
+
+    <h2 id="phrases">People write the phrases, not us</h2>
+    <p>
+      Anyone can put any words in a reply link. We don’t write, review, or endorse them, and we don’t
+      know who made a link. The words are yours if you made it, and so is the responsibility.
+    </p>
+
+    <h2 id="be-decent">Laugh at the pitch, not the person</h2>
+    <p>
+      Don’t use reply links to threaten or harass anyone, to spread hate, to pretend to be someone you
+      are not, or to break the law.
+    </p>
+
+    <h2 id="as-is">As is</h2>
+    <p>
+      The site comes as is, with no warranty of any kind. It may change, break, or stop laughing at any
+      time. To the extent the law allows, we are not liable for anything that comes from using it,
+      including how your reply is received.
+    </p>
+
+    <h2 id="source">The code</h2>
+    <p>
+      The source is open under the <a
+        href={`${repo}/blob/main/LICENSE`}
+        target="_blank"
+        rel="noopener">MIT License</a
+      >, which covers what you may do with it.
+    </p>
+
+    <h2 id="questions">Questions and changes</h2>
+    <p>
+      Ask on <a href={`${repo}/issues`} target="_blank" rel="noopener">GitHub Issues</a>. If these terms
+      change, this page changes with them.
+    </p>
+    <p>Last updated December 20, 2026.</p>
+  </article>
+</Base>

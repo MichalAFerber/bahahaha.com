@@ -1,0 +1,43 @@
+{
+  "name": "bahahaha.com",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "A deadpan reply link for absurd takes: send it, and the page says someone is laughing. Astro on Cloudflare Pages.",
+  "homepage": "https://bahahaha.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TGWAB/bahahaha.com.git"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/generate-site-headers.mjs && astro build",
+    "preview": "npm run build && wrangler pages dev",
+    "lint": "eslint .",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "playwright test",
+    "brand": "node scripts/render-brand.mjs"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=24",
+      "onFail": "error"
+    }
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "eslint": "^10.17.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "globals": "^17.15.0",
+    "tailwindcss": "^4.3.5",
+    "wrangler": "^4.175.0"
+  }
+}

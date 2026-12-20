@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+src/generated/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Local env—never committed (DS §16)
+.env*
+.dev.vars*
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*~
+*.swp
+.idea/
+.vscode/

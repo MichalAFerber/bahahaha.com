@@ -1,0 +1,12 @@
+---
+// Pages serves this with a real 404 status for any path that is not in the build.
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Not found — bahahaha.com" description="There is no page at this address." missing>
+  <article class="prose">
+    <h1>Nobody is laughing at this.</h1>
+    <p>There is no page at this address.</p>
+    <p><a class="action" href="/">Back to the button</a></p>
+  </article>
+</Base>

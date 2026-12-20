@@ -1,0 +1,500 @@
+/* Tailwind v4, CSS-first (DS §2): tokens here, layout utilities in the markup, and
+   the poster parts—the big button, the hard-shadow card—as classes below. */
+@import 'tailwindcss';
+
+/* JetBrains Mono ExtraBold, self-hosted (DS §1). Other scripts fall back to the
+   system's own fonts one character at a time. */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/JetBrainsMono-ExtraBold.latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/JetBrainsMono-ExtraBold.latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* The system decides until the header toggle sets data-theme (Base.astro reads it
+   back before first paint). */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:not([data-theme='light']) {
+      @slot;
+    }
+  }
+  &[data-theme='dark'] {
+    @slot;
+  }
+}
+
+:root {
+  color-scheme: light;
+  --paper: #ffe14a;
+  --paper-end: #ffd21a;
+  --glow: rgb(255 255 255 / 0.45);
+  --ink: #111111;
+  --headline: #111111;
+  --edge: #111111;
+  --card: #fff8e7;
+  --field: #ffffff;
+  --hint: #6b6455;
+  --link-box: #ffe14a;
+  --solid: #111111;
+  --on-solid: #fff8e7;
+  --second: #f5c400;
+  --on-second: #111111;
+  --focus: #0057d9;
+  --base: #111111;
+
+  /* Black paper, yellow ink. Only the red button stays what it was. */
+  @variant dark {
+    color-scheme: dark;
+    --paper: #17130a;
+    --paper-end: #0c0a05;
+    --glow: rgb(255 225 74 / 0.16);
+    --ink: #fff3cf;
+    --headline: #ffe14a;
+    --edge: #ffe14a;
+    --card: #241d0d;
+    --field: #0c0a05;
+    --hint: #b3a680;
+    --link-box: #3a2f10;
+    --solid: #ffe14a;
+    --on-solid: #111111;
+    --second: #fff3cf;
+    --on-second: #111111;
+    --focus: #8ab8ff;
+    --base: #000000;
+  }
+}
+
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-tab: 768px;
+  --breakpoint-desk: 980px;
+  --container-site: 1280px;
+  --font-display: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-mono:
+    ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
+}
+
+@layer base {
+  html {
+    background: var(--paper-end);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    font-family: var(--font-mono);
+    line-height: 1.45;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%, var(--glow), transparent 28%),
+      linear-gradient(180deg, var(--paper) 0%, var(--paper-end) 100%);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-variant-ligatures: none;
+    color: var(--headline);
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer components {
+  /* --- Page shell ------------------------------------------------------- */
+  .column {
+    width: 100%;
+    padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 0.75rem;
+    top: -5rem;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.6rem 0.8rem;
+    background: var(--solid);
+    color: var(--on-solid);
+    text-decoration: none;
+  }
+
+  .skip-link:focus {
+    top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block: calc(0.85rem + env(safe-area-inset-top, 0px)) 0.35rem;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(0.8rem, 4vw, 0.95rem);
+    color: var(--headline);
+    text-decoration: none;
+  }
+
+  .tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 44px;
+    min-height: 44px;
+    border: 2px solid var(--edge);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 0.78rem;
+  }
+
+  .tool svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+  }
+
+  /* --- The laugh -------------------------------------------------------- */
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100dvh - 7.5rem);
+    padding-block: 0.5rem 1.25rem;
+    text-align: center;
+  }
+
+  .headline {
+    margin: 0 0 1.35rem;
+    max-width: 18ch;
+    font-size: clamp(2.05rem, 9.4vw, 3.15rem);
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .laugh-button {
+    width: min(68vw, 16.5rem);
+    height: min(68vw, 16.5rem);
+    min-width: 11.5rem;
+    min-height: 11.5rem;
+    border: 5px solid var(--edge);
+    border-radius: 50%;
+    background: #e10600;
+    color: #fff8e7;
+    box-shadow: 0 12px 0 var(--edge);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2.4rem, 12vw, 3.6rem);
+    line-height: 1;
+    user-select: none;
+  }
+
+  .laugh-button.is-pressed,
+  .laugh-button:active {
+    transform: translateY(8px);
+    box-shadow: 0 4px 0 var(--edge);
+  }
+
+  .laugh-button[data-tier='1'] {
+    background: #d62828;
+  }
+  .laugh-button[data-tier='2'] {
+    background: #e10600;
+  }
+  .laugh-button[data-tier='3'] {
+    background: #c1121f;
+  }
+  .laugh-button[data-tier='4'] {
+    background: #9b0a12;
+  }
+  .laugh-button[data-tier='5'] {
+    background: #6d0710;
+  }
+
+  .tier-caption {
+    min-height: 2.9em;
+    margin-block: 1.35rem 0.4rem;
+    max-width: 22rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .trust {
+    font-size: 0.78rem;
+    text-wrap: balance;
+  }
+
+  /* --- The link maker --------------------------------------------------- */
+  .card {
+    padding: 1.1rem 1rem 1.2rem;
+    border: 3px solid var(--edge);
+    background: var(--card);
+    box-shadow: 6px 6px 0 var(--edge);
+  }
+
+  .card-label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .card-field {
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 0.9rem;
+    padding: 0.7rem 0.75rem;
+    border: 2px solid var(--edge);
+    background: var(--field);
+    color: var(--ink);
+    font-size: 1rem;
+  }
+
+  .card-field::placeholder {
+    color: var(--hint);
+    opacity: 1;
+  }
+
+  .card-link {
+    margin-bottom: 0.95rem;
+    padding: 0.7rem 0.75rem;
+    border: 2px dashed var(--edge);
+    background: var(--link-box);
+    overflow-wrap: anywhere;
+    font-size: 0.86rem;
+    user-select: all;
+  }
+
+  .action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 7.5rem;
+    min-height: 48px;
+    padding: 0.65rem 1rem;
+    border: 2px solid var(--edge);
+    background: var(--solid);
+    color: var(--on-solid);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .action-second {
+    background: var(--second);
+    color: var(--on-second);
+  }
+
+  .card-status {
+    min-height: 1.3em;
+    margin-top: 0.65rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  /* --- Reading pages ---------------------------------------------------- */
+  .prose {
+    padding-block: 1.5rem 3rem;
+  }
+
+  .prose h1 {
+    margin-bottom: 1.25rem;
+    font-size: clamp(2.05rem, 9.4vw, 3.15rem);
+    line-height: 1;
+    letter-spacing: -0.05em;
+    overflow-wrap: anywhere;
+  }
+
+  .prose h2 {
+    margin: 2.25rem 0 0.6rem;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  .prose :is(p, ul, ol, table) {
+    margin-bottom: 1rem;
+  }
+
+  .prose :is(ul, ol) {
+    padding-left: 1.4rem;
+    list-style: revert;
+  }
+
+  .prose li {
+    margin-bottom: 0.4rem;
+  }
+
+  .prose a:not(.action) {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    overflow-wrap: anywhere;
+  }
+
+  .prose code {
+    padding: 0.1em 0.3em;
+    background: var(--card);
+    overflow-wrap: anywhere;
+  }
+
+  .prose table {
+    width: 100%;
+    border: 2px solid var(--edge);
+    background: var(--card);
+    font-size: 0.9rem;
+  }
+
+  .prose :is(th, td) {
+    padding: 0.55rem 0.7rem;
+    border: 2px solid var(--edge);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  /* --- Footer: the black strip along the bottom of the poster ----------- */
+  .site-footer {
+    border-top: 3px solid var(--edge);
+    background: var(--base);
+    color: #fff8e7;
+    font-size: 0.875rem;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .site-footer a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .site-footer :focus-visible {
+    outline-color: #8ab8ff;
+  }
+
+  .repo-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid #ffe14a;
+    color: #ffe14a;
+    font-weight: 600;
+  }
+
+  /* Here and not in Footer.astro: a scoped style would add an attribute to the
+     credit, which DS §1 fixes to the letter. */
+  .credit a {
+    display: inline-block;
+    padding-block: 0.75rem;
+    color: #ffe14a;
+    font-weight: 700;
+  }
+
+  @media (min-width: 768px) {
+    .column {
+      width: min(42rem, calc(100% - 3rem));
+      margin-inline: auto;
+      padding-inline: 0;
+    }
+
+    .hero {
+      min-height: calc(100dvh - 8rem);
+    }
+
+    /* Wider than the column when it needs to be; the hero centers the overhang. */
+    .headline {
+      width: max-content;
+      max-width: min(17.5ch, 100vw - 3rem);
+      font-size: clamp(3.1rem, 6vw, 4.6rem);
+    }
+
+    .laugh-button {
+      width: 18rem;
+      height: 18rem;
+    }
+
+    .card {
+      padding: 1.4rem 1.35rem 1.45rem;
+    }
+  }
+}
+
+/* Motion is opt-in, so a reader who turns it off mid-visit loses it at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .laugh-button {
+    transition:
+      transform 90ms ease,
+      box-shadow 90ms ease,
+      background-color 160ms ease;
+  }
+
+  .laugh-button.is-spring {
+    animation: laugh-spring 420ms cubic-bezier(0.18, 1.4, 0.32, 1);
+  }
+
+  .headline {
+    animation: headline-pop 280ms ease;
+  }
+}
+
+@keyframes laugh-spring {
+  0% {
+    transform: translateY(8px) scale(0.96);
+  }
+  55% {
+    transform: translateY(-6px) scale(1.05);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes headline-pop {
+  0% {
+    transform: scale(0.985);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

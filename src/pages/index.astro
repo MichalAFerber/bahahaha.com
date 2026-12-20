@@ -1,0 +1,107 @@
+---
+// The laugh page. Reply links are this same page: functions/at/[[path]].js serves
+// it with the phrase written into the head and the h1.
+import Base from '../layouts/Base.astro';
+import { SITE_ORIGIN, headlineFor, linkFor, titleFor } from '../features/phrase.js';
+
+const source = 'https://github.com/TGWAB/bahahaha.com/blob/main/src/features';
+const description =
+  'A deadpan reply link for absurd takes, bad quotes, and delusional sales pitches.';
+---
+
+<Base
+  title={titleFor('')}
+  heading={headlineFor('')}
+  description={description}
+  jsonLd={{
+    '@type': 'WebApplication',
+    name: 'bahahaha.com',
+    url: `${SITE_ORIGIN}/`,
+    description,
+    applicationCategory: 'EntertainmentApplication',
+    operatingSystem: 'Any',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    author: { '@type': 'Person', name: 'Michal Ferber', url: 'https://michalferber.dev/' },
+  }}
+>
+  <a class="skip-link" href="#laugh-button" slot="skip">Skip to laugh button</a>
+
+  <button class="tool px-2.5" id="mute-toggle" type="button" aria-pressed="true" slot="tools">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor"></path>
+      <path class="sound-on" d="M15 9.5a3.5 3.5 0 0 1 0 5M18 6.5a8 8 0 0 1 0 11"></path>
+      <path class="sound-off" d="m16 9 6 6M22 9l-6 6"></path>
+    </svg>
+    <span>Sound</span>
+  </button>
+
+  <section class="hero" aria-labelledby="headline">
+    <h1 class="headline" id="headline">{headlineFor('')}</h1>
+    <button class="laugh-button" id="laugh-button" type="button" aria-describedby="tier-caption">HA</button>
+    <p class="tier-caption" id="tier-caption" aria-live="polite">Tap to begin the laughing.</p>
+    <p class="trust">No accounts · No cookies · Open source · MIT</p>
+  </section>
+
+  <section class="card" id="pass-the-laugh-along" aria-labelledby="generator-heading">
+    <h2 class="mb-3.5 text-[1.35rem] leading-[1.05]" id="generator-heading">Pass the laugh along</h2>
+    <label class="card-label" for="laugh-target">What are we laughing at?</label>
+    <input
+      class="card-field"
+      id="laugh-target"
+      type="text"
+      maxlength="120"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="your crypto pitch"
+    />
+    <p class="card-label">Reply link</p>
+    <p class="card-link" id="preview-url">{linkFor('')}</p>
+    <div class="flex flex-wrap gap-2.5">
+      <button class="action" id="copy-link" type="button">Copy Link</button>
+      <button class="action action-second" id="share-link" type="button" hidden>Share</button>
+    </div>
+    <p class="card-status" id="copy-status" aria-live="polite"></p>
+  </section>
+
+  <p class="source mt-6 mb-8 text-center text-[0.82rem]">
+    Source: <a href={`${source}/laugh.js`} target="_blank" rel="noopener">the laugh button</a> · <a href={`${source}/reply-link.js`} target="_blank" rel="noopener">the link maker</a>
+  </p>
+</Base>
+
+<style>
+  #mute-toggle[aria-pressed='false'] {
+    background: var(--solid);
+    color: var(--on-solid);
+  }
+  #mute-toggle[aria-pressed='false'] span {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+  #mute-toggle[aria-pressed='true'] .sound-off,
+  #mute-toggle[aria-pressed='false'] .sound-on {
+    display: none;
+  }
+  .source a {
+    display: inline-block;
+    padding-block: 0.8rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+</style>
+
+<script>
+  import { initLaughButton } from '../features/laugh.js';
+  import { initReplyLink } from '../features/reply-link.js';
+
+  initReplyLink();
+  initLaughButton();
+</script>
