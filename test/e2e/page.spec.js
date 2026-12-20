@@ -20,7 +20,7 @@ test('nothing breaks the policy, and only analytics is asked for outside', async
   expect(problems.filter((problem) => !/status of 404/.test(problem))).toEqual([]);
 });
 
-test('no page scrolls sideways', async ({ page }) => {
+test('nothing runs off the page or into its neighbor', async ({ page }) => {
   for (const width of [320, 390, 767, 768, 979, 980, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     for (const path of [...PATHS, `/at/${'a'.repeat(200)}`, '/at/incomprehensibilities']) {
@@ -29,6 +29,9 @@ test('no page scrolls sideways', async ({ page }) => {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow, `${path.slice(0, 30)} at ${width}`).toBeLessThanOrEqual(0);
+      const name = page.locator('.topbar .brand');
+      const spill = await name.evaluate((element) => element.scrollWidth - element.clientWidth);
+      expect(spill, `the site name runs into the buttons at ${width}`).toBeLessThanOrEqual(0);
     }
   }
 });

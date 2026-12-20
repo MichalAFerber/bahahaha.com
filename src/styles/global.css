@@ -170,7 +170,7 @@
     min-height: 44px;
     font-family: var(--font-display);
     font-weight: 800;
-    font-size: 0.95rem;
+    font-size: clamp(0.8rem, 4vw, 0.95rem);
     color: var(--headline);
     text-decoration: none;
   }
@@ -255,8 +255,8 @@
   }
 
   .tier-caption {
-    min-height: 2.6em;
-    margin-top: 1.35rem;
+    min-height: 2.9em;
+    margin-block: 1.35rem 0.4rem;
     max-width: 22rem;
     font-size: 0.95rem;
     font-weight: 700;
