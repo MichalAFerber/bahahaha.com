@@ -91,6 +91,7 @@ test('the link maker keeps capitals and apostrophes, and drops straight quotatio
   assert.equal(slugify('US Congress'), 'US-Congress');
   assert.equal(slugify("Tom's pitch"), "Tom's-pitch");
   assert.equal(slugify('Tom’s pitch'), "Tom's-pitch", 'a phone’s curly apostrophe is written straight');
+  assert.equal(slugify('rock ‘n’ roll'), "rock-'n'-roll", 'a phone’s opening curly apostrophe is written straight too');
   assert.equal(slugify("rock 'n' roll"), "rock-'n'-roll");
   assert.equal(slugify('Bob said "no"'), 'Bob-said-no');
   assert.equal(slugify("Bob's “quick” question"), "Bob's-quick-question");
@@ -104,10 +105,10 @@ test('a link the link maker writes shows what was typed', () => {
   assert.equal(linkFor(slugify("Tom's pitch"), 14), "https://bahahaha.com/14/at/Tom's-pitch");
   assert.equal(phraseFromUrl("https://bahahaha.com/at/Tom's-pitch"), "Tom's pitch");
   assert.equal(phraseFromUrl("https://bahahaha.com/14/at/Tom's-pitch"), "Tom's pitch");
-  for (const typed of ['US Congress', "Tom's pitch", 'Tom’s pitch', "rock 'n' roll", "the bosses'", "'tis"]) {
+  for (const typed of ['US Congress', "Tom's pitch", 'Tom’s pitch', "rock 'n' roll", 'rock ‘n’ roll', "the bosses'", "'tis"]) {
     for (const n of [0, 14]) {
       const link = linkFor(slugify(typed), n);
-      assert.equal(phraseFromUrl(link), typed.replaceAll('’', "'"), link);
+      assert.equal(phraseFromUrl(link), typed.replace(/[‘’]/g, "'"), link);
       assert.equal(clipFromUrl(link), n, link);
     }
   }

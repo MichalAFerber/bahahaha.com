@@ -138,12 +138,12 @@ export function phraseFromPicture(href) {
 
 /**
  * Turns typed text into the last part of a link, or '' when nothing usable is left.
- * Capitals and apostrophes stay. A phone's curly apostrophe is written straight, so
+ * Capitals and apostrophes stay. A phone's curly apostrophe (‘ or ’) is written straight, so
  * the link shows ' and not %E2%80%99, and straight quotation marks are dropped.
  */
 export function slugify(text) {
   const slug = text
-    .replaceAll('’', "'")
+    .replace(/[‘’]/g, "'")
     .replaceAll('"', '')
     .replace(NOT_IN_A_SLUG, '-')
     .replace(/^-|-$/g, '');
