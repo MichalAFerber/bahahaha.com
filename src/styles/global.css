@@ -393,6 +393,17 @@
     vertical-align: top;
   }
 
+  /* A play button in a table on /docs/. */
+  .play {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.4rem 0.7rem;
+    border: 2px solid var(--edge);
+    background: var(--solid);
+    color: var(--on-solid);
+    font-weight: 700;
+  }
+
   /* --- Footer: the black strip along the bottom of the poster ----------- */
   .site-footer {
     border-top: 3px solid var(--edge);

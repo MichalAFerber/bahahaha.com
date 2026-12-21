@@ -4,6 +4,9 @@ import { request as requests } from '@playwright/test';
 import { test, expect } from './fixtures.js';
 
 const REPLY = '/at/your-crypto-pitch';
+const OG_PNG = 'https://bahahaha.com/og.png';
+const OG_ALT = 'A big red button that says HA, beside the words: Someone is laughing at this.';
+const pngSize = (png) => [png.readUInt32BE(16), png.readUInt32BE(20)].join('x');
 const decodeEntities = (text) =>
   text
     .replaceAll('&lt;', '<')
@@ -50,6 +53,155 @@ test('a reply link answers 200 with its phrase in the preview card', async ({ re
   }
 });
 
+// Everything a card, a search engine, or a reader sees, except og:url.
+const CARD = [
+  'description',
+  'og:title',
+  'og:description',
+  'og:image',
+  'og:image:alt',
+  'og:image:width',
+  'og:image:height',
+  'twitter:title',
+  'twitter:description',
+  'twitter:image',
+];
+const card = (page) => ({
+  status: page.status,
+  title: page.title,
+  h1: page.h1,
+  canonical: page.canonical,
+  robots: page.headers['x-robots-tag'],
+  ...Object.fromEntries(CARD.map((name) => [name, page.meta(name)])),
+});
+
+test('a link with a number gets the same card as the link without it', async ({ request }) => {
+  const phrases = ['your-crypto-pitch', 'Tom-%26-Jerry%27s-%22big%22-plan', 'to-the-moon-%F0%9F%9A%80'];
+  for (const phrase of phrases) {
+    const plain = await read(request, `/at/${phrase}`);
+    expect(plain.meta('og:url'), phrase).toMatch(/^https:\/\/bahahaha\.com\/at\/./);
+    for (const n of [1, 6, 14, 15]) {
+      const path = `/${n}/at/${phrase}`;
+      const numbered = await read(request, path);
+      expect(card(numbered), path).toEqual(card(plain));
+      const own = plain.meta('og:url').replace('https://bahahaha.com/at/', `https://bahahaha.com/${n}/at/`);
+      expect(numbered.meta('og:url'), path).toBe(own);
+    }
+  }
+  const plain = card(await read(request, REPLY));
+  expect(plain.robots).toBe('noindex');
+  expect(plain.canonical).toBe('https://bahahaha.com/');
+  expect(plain.h1).toBe('Someone is laughing at your crypto pitch.');
+});
+
+test('a link with a number and no phrase is the plain page, with its number', async ({ request }) => {
+  const plain = await read(request, '/at/');
+  for (const path of ['/14/at/', '/14/at', '/14/at/---']) {
+    const numbered = await read(request, path);
+    expect(card(numbered), path).toEqual(card(plain));
+    expect(numbered.h1, path).toBe('Someone is laughing at this.');
+    expect(numbered.meta('og:url'), path).toBe('https://bahahaha.com/14/at/');
+  }
+});
+
+test('a bad number is the plain link, never an error', async ({ request, baseURL }) => {
+  const plain = await read(request, REPLY);
+  // Addresses go out exactly as written. The request fixture would repair some.
+  const raw = async (path) => {
+    const response = await fetch(`${baseURL}${path}`);
+    const html = await response.text();
+    return { status: response.status, ogUrl: html.match(/property="og:url" content="([^"]*)"/)?.[1] };
+  };
+  for (const n of ['0', '00', '16', '99', '-3', '1.5', '1e1', 'abc', '%36', '99999999999999999999']) {
+    const path = `/${n}/at/your-crypto-pitch`;
+    const page = await read(request, path);
+    expect(card(page), path).toEqual(card(plain));
+    expect(page.meta('og:url'), path).toBe('https://bahahaha.com/at/your-crypto-pitch');
+    expect(await raw(path), path).toEqual({ status: 200, ogUrl: 'https://bahahaha.com/at/your-crypto-pitch' });
+  }
+  for (const path of ['/16/at/', '/0/at']) {
+    const page = await read(request, path);
+    expect(page.status, path).toBe(200);
+    expect(page.meta('og:url'), path).toBe('https://bahahaha.com/');
+  }
+});
+
+test('a reply link’s preview picture is drawn with its line', async ({ request }) => {
+  const links = {
+    [REPLY]: ['https://bahahaha.com/og/your-crypto-pitch.png', 'your crypto pitch.'],
+    '/at/Tom-%26-Jerry%27s-%22big%22-plan': [
+      "https://bahahaha.com/og/Tom-%26-Jerry's-%22big%22-plan.png",
+      'Tom & Jerry\'s "big" plan.',
+    ],
+    '/at/caf%C3%A9-cr%C3%A8me': ['https://bahahaha.com/og/caf%C3%A9-cr%C3%A8me.png', 'café crème.'],
+  };
+  for (const [path, [picture, line]] of Object.entries(links)) {
+    const page = await read(request, path);
+    expect(page.meta('og:image'), path).toBe(picture);
+    expect(page.meta('twitter:image'), path).toBe(picture);
+    expect(page.meta('og:image:alt'), path).toBe(
+      `A big red button that says HA, beside the words: Someone is laughing at ${line}`,
+    );
+    expect(page.meta('og:image:width'), path).toBe('1200');
+    expect(page.meta('og:image:height'), path).toBe('630');
+  }
+  // The font has no emoji, so that line keeps the plain picture.
+  for (const path of ['/at/to-the-moon-%F0%9F%9A%80', '/at', '/at/---']) {
+    const page = await read(request, path);
+    expect(page.meta('og:image'), path).toBe(OG_PNG);
+    expect(page.meta('twitter:image'), path).toBe(OG_PNG);
+    expect(page.meta('og:image:alt'), path).toBe(OG_ALT);
+  }
+});
+
+test('a preview picture is a 1200x630 PNG that never changes', async ({ request }) => {
+  const plain = await (await request.get('/og.png')).body();
+  const pictures = [
+    '/og/your-crypto-pitch.png',
+    '/og/us-congress.png',
+    "/og/Tom-%26-Jerry's-%22big%22-plan.png",
+    '/og/caf%C3%A9-cr%C3%A8me.png',
+    `/og/${'synergy-'.repeat(20)}.png`,
+  ];
+  for (const path of pictures) {
+    const response = await request.get(path);
+    const png = await response.body();
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()['content-type'], path).toBe('image/png');
+    expect(response.headers()['cache-control'], path).toBe('public, max-age=31536000, immutable');
+    expect(response.headers()['x-content-type-options'], path).toBe('nosniff');
+    expect(response.headers()['content-security-policy'], path).toBeTruthy();
+    expect(response.headers()['x-robots-tag'], path).toBe('noindex');
+    expect(pngSize(png), path).toBe('1200x630');
+    expect(png.equals(plain), path).toBe(false);
+    // Drawn again or kept, it is the same picture.
+    expect((await (await request.get(path)).body()).equals(png), path).toBe(true);
+  }
+});
+
+test('a picture that cannot be drawn is og.png, never an error', async ({ request }) => {
+  const plain = await (await request.get('/og.png')).body();
+  for (const path of ['/og/to-the-moon-%F0%9F%9A%80.png', '/og/---.png', '/og/your-crypto-pitch.jpg', '/og/']) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()['content-type'], path).toBe('image/png');
+    expect(response.headers()['cache-control'], path).toBe('public, max-age=300');
+    expect((await response.body()).equals(plain), path).toBe(true);
+  }
+});
+
+test('a preview picture answers GET and HEAD only', async ({ request }) => {
+  const head = await request.head('/og/your-crypto-pitch.png');
+  expect(head.status()).toBe(200);
+  expect(head.headers()['content-type']).toBe('image/png');
+  expect(await head.text()).toBe('');
+  for (const method of ['POST', 'PUT', 'DELETE']) {
+    const response = await request.fetch('/og/your-crypto-pitch.png', { method });
+    expect(response.status(), method).toBe(405);
+    expect(response.headers().allow, method).toBe('GET, HEAD');
+  }
+});
+
 test('a reply link stays out of search, and points at the home page', async ({ request }) => {
   const page = await read(request, REPLY);
   expect(page.headers['x-robots-tag']).toBe('noindex');
@@ -78,7 +230,7 @@ test('a reply link sends the same headers as the home page', async ({ request })
   );
   expect(home).not.toHaveProperty('access-control-allow-origin');
   expect(home['content-security-policy']).not.toContain('unsafe-eval');
-  for (const path of [REPLY, '/at', '/at/', '/at/%3Cscript%3E']) {
+  for (const path of [REPLY, '/at', '/at/', '/at/%3Cscript%3E', '/14/at/your-crypto-pitch', '/16/at/x', '/14/at/']) {
     const reply = await read(request, path);
     expect(comparable(reply), path).toEqual(home);
     // The home page's tag would mark every phrase as the same page.
@@ -137,20 +289,23 @@ test('long and malformed links get a tidy headline, never an error', async ({ ba
 });
 
 test('a reply link answers GET and HEAD only', async ({ request }) => {
-  const head = await request.head(REPLY);
-  expect(head.status()).toBe(200);
-  expect(head.headers()['x-robots-tag']).toBe('noindex');
-  expect(await head.text()).toBe('');
-  for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) {
-    const response = await request.fetch(REPLY, { method });
-    expect(response.status(), method).toBe(405);
-    expect(response.headers().allow, method).toBe('GET, HEAD');
-    expect(response.headers()['content-security-policy'], method).toBeTruthy();
+  for (const link of [REPLY, '/14/at/your-crypto-pitch']) {
+    const head = await request.head(link);
+    expect(head.status(), link).toBe(200);
+    expect(head.headers()['x-robots-tag'], link).toBe('noindex');
+    expect(await head.text(), link).toBe('');
+    for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) {
+      const response = await request.fetch(link, { method });
+      expect(response.status(), `${method} ${link}`).toBe(405);
+      expect(response.headers().allow, `${method} ${link}`).toBe('GET, HEAD');
+      expect(response.headers()['content-security-policy'], `${method} ${link}`).toBeTruthy();
+    }
   }
 });
 
 test('unknown addresses are a real 404', async ({ request }) => {
-  for (const path of ['/nope', '/nope/deeper', '/atlas', '/README.md', '/package.json']) {
+  // A number alone is no link: a laugh with no phrase is /<n>/at/ (docs.astro).
+  for (const path of ['/nope', '/nope/deeper', '/atlas', '/README.md', '/package.json', '/14', '/14/', '/a/b/at/x']) {
     const page = await read(request, path);
     expect(page.status, path).toBe(404);
     expect(page.h1, path).toBe('Nobody is laughing at this.');
@@ -166,11 +321,16 @@ test('every page has its own title, description, and canonical address', async (
     expect(page.status, path).toBe(200);
     expect(page.canonical, path).toBe(`https://bahahaha.com${path}`);
     expect(page.meta('og:url'), path).toBe(page.canonical);
-    expect(page.meta('og:image'), path).toBe('https://bahahaha.com/og.png');
+    expect(page.meta('og:image'), path).toBe(OG_PNG);
+    expect(page.meta('twitter:image'), path).toBe(OG_PNG);
+    expect(page.meta('og:image:alt'), path).toBe(OG_ALT);
     expect(page.meta('twitter:card'), path).toBe('summary_large_image');
     seen.add(page.title).add(page.meta('description'));
   }
   expect(seen.size).toBe(8);
+  const missing = await read(request, '/nope');
+  expect(missing.meta('og:image')).toBe(OG_PNG);
+  expect(missing.meta('twitter:image')).toBe(OG_PNG);
 });
 
 test('the footer credit is served exactly', async ({ request }) => {
@@ -239,4 +399,16 @@ test('a fault in the Function still serves the page', async ({ page }, { config 
 
   await page.goto(`${brokenSite}${REPLY}`);
   await expect(page.locator('#headline')).toHaveText('Someone is laughing at your crypto pitch.');
+});
+
+test('a fault in the Function still serves a picture', async ({ request }, { config }) => {
+  const broken = await requests.newContext({ baseURL: config.metadata.brokenSite });
+  const plain = await (await broken.get('/og.png')).body();
+  const served = await broken.get('/og/your-crypto-pitch.png');
+  expect(served.status()).toBe(200);
+  expect(served.headers()['content-type']).toBe('image/png');
+  expect(served.headers()['cache-control']).toBe('public, max-age=300');
+  expect((await served.body()).equals(plain), 'the Function drew nothing').toBe(true);
+  expect(plain.equals(await (await request.get('/og.png')).body())).toBe(true);
+  await broken.dispose();
 });

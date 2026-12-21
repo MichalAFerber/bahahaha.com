@@ -5,7 +5,7 @@ import { appendFileSync, cpSync, readFileSync, rmSync, writeFileSync } from 'nod
 
 const copy = '.wrangler/broken-site';
 rmSync(copy, { recursive: true, force: true });
-for (const path of ['dist', 'functions', 'src/features', 'src/generated', 'wrangler.jsonc']) {
+for (const path of ['dist', 'functions', 'src', 'wrangler.jsonc']) {
   cpSync(path, `${copy}/${path}`, { recursive: true });
 }
 

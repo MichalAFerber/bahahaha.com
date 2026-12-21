@@ -1,7 +1,14 @@
-// The phrase in a reply link: read it out of an address, tidy it, and build an
-// address back. This file runs in two places—the browser (reply-link.js) and the
-// Pages Function that writes the preview card (functions/at/[[path]].js)—so the
-// card and the page can never disagree. Keep it free of DOM and Worker APIs.
+// The phrase in a reply link, and the number of the laugh it plays: read them out of
+// an address, tidy the phrase, and build an address back. This file runs in two
+// places—the browser (reply-link.js and laugh.js) and the Pages Functions that write
+// the preview card and draw its picture (functions/)—so the card, the picture, the
+// page, and the button can never disagree. Keep it free of DOM and Worker APIs.
+//
+// A reply link is /at/<phrase>, or /<n>/at/<phrase> to play laugh n on every press.
+// n is a clip's permanent number in laugh-clips.js. Any other first part, such as 0,
+// 16, -3, 1.5, or a word, is no laugh: the link shows its phrase and plays the usual
+// escalation, and its address is written back as plain /at/<phrase>.
+import { CLIPS } from './laugh-clips.js';
 
 export const SITE_ORIGIN = 'https://bahahaha.com';
 
@@ -20,7 +27,7 @@ const NOT_IN_A_SLUG =
 const WORTH_A_LINK = /[\p{L}\p{N}\p{Extended_Pictographic}\p{Regional_Indicator}]/u;
 
 /** Whole characters, so a cut never lands inside an emoji. */
-function* characters(text) {
+export function* characters(text) {
   if (!Intl.Segmenter) return yield* text;
   const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
   for (const { segment } of segmenter.segment(text)) yield segment;
@@ -60,11 +67,30 @@ function tidy(value) {
   return SOMETHING_TO_READ.test(text) ? text : '';
 }
 
+/** The parts of a path, and where its phrase starts: after /at/ or /<n>/at/, or -1. */
+function readPath(pathname) {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts[0] === 'at') return { parts, start: 1 };
+  if (parts[1] === 'at') return { parts, start: 2 };
+  return { parts, start: -1 };
+}
+
+const NUMBERS = new Set(CLIPS.map((clip) => clip.n));
+
+/** n, when it is the number of a laugh, and 0 when it is not. */
+const clipNumber = (n) => (NUMBERS.has(Number(n)) ? Number(n) : 0);
+
+/** The number of the one laugh an address plays, or 0 for the usual escalation. */
+export function clipFromUrl(href) {
+  const { parts, start } = readPath(new URL(href).pathname);
+  return start === 2 && /^\d+$/.test(parts[0]) ? clipNumber(parts[0]) : 0;
+}
+
 /** The phrase an address names, ready to show, or '' when it names none. */
 export function phraseFromUrl(href) {
   const { pathname, searchParams } = new URL(href);
-  const [first, ...rest] = pathname.split('/').filter(Boolean);
-  const fromPath = first === 'at' ? decode(rest.join('/').replaceAll('+', ' ')) : '';
+  const { parts, start } = readPath(pathname);
+  const fromPath = start > 0 ? decode(parts.slice(start).join('/').replaceAll('+', ' ')) : '';
   const phrase = tidy(searchParams.get('at') || fromPath);
   if ([...phrase].length <= MAX_PHRASE) return phrase;
   return `${clip(phrase, MAX_PHRASE - 1, ' ')}…`;
@@ -79,10 +105,29 @@ export function titleFor(phrase) {
   return `bahahaha.com — ${headlineFor(phrase)}`;
 }
 
-/** The address that shows this phrase: a slug, or a phrase from phraseFromUrl. */
-export function linkFor(phrase) {
-  if (!phrase) return `${SITE_ORIGIN}/`;
-  return `${SITE_ORIGIN}/at/${encodeURIComponent(phrase.replaceAll(' ', '-'))}`;
+const slugOf = (phrase) => encodeURIComponent(phrase.replaceAll(' ', '-'));
+
+/**
+ * The address that shows this phrase (a slug, or a phrase from phraseFromUrl) and,
+ * when n is the number of a laugh, plays that laugh. With no phrase and no laugh it
+ * is the home page; with a laugh and no phrase it ends in /at/, as /14/at/ does.
+ */
+export function linkFor(phrase, n = 0) {
+  const number = clipNumber(n);
+  if (!phrase && !number) return `${SITE_ORIGIN}/`;
+  return `${SITE_ORIGIN}${number ? `/${number}` : ''}/at/${phrase ? slugOf(phrase) : ''}`;
+}
+
+/** The address of the preview picture that shows this phrase. */
+export function pictureFor(phrase) {
+  if (!phrase) return `${SITE_ORIGIN}/og.png`;
+  return `${SITE_ORIGIN}/og/${slugOf(phrase)}.png`;
+}
+
+/** The phrase a picture's address names, read by the same rules as a reply link. */
+export function phraseFromPicture(href) {
+  const slug = new URL(href).pathname.match(/^\/og\/(.+)\.png$/)?.[1];
+  return slug ? phraseFromUrl(`${SITE_ORIGIN}/at/${slug}`) : '';
 }
 
 /** Turns typed text into the last part of a link, or '' when nothing usable is left. */

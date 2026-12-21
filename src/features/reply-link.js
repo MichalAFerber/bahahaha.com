@@ -1,7 +1,8 @@
-// The headline, and the form that builds a reply link. The rules for a phrase live
-// in phrase.js, which the Pages Function shares. Anyone can write a phrase, so it
-// only ever reaches the page through textContent.
-import { headlineFor, linkFor, phraseFromUrl, slugify, titleFor } from './phrase.js';
+// The headline, and the form that builds a reply link. The rules for a phrase and a
+// laugh's number live in phrase.js, which the Pages Function shares. Anyone can write
+// a phrase, so it only ever reaches the page through textContent.
+import { TIERS, playClip, wakeAudio } from './laugh.js';
+import { clipFromUrl, headlineFor, linkFor, phraseFromUrl, slugify, titleFor } from './phrase.js';
 
 export function initReplyLink() {
   const phrase = phraseFromUrl(location.href);
@@ -9,17 +10,26 @@ export function initReplyLink() {
   document.title = titleFor(phrase);
 
   const target = document.getElementById('laugh-target');
+  const picker = document.getElementById('laugh-pick');
   const preview = document.getElementById('preview-url');
   const copyButton = document.getElementById('copy-link');
   const shareButton = document.getElementById('share-link');
   const status = document.getElementById('copy-status');
   let resetTimer = 0;
 
-  // With nothing usable typed, the link is to what the visitor is looking at.
+  // With nothing usable typed and no laugh picked, the link is to what the visitor
+  // is looking at. The picker starts on the laugh this page plays.
+  picker.value = String(clipFromUrl(location.href) || '');
   const updatePreview = () => {
-    preview.textContent = linkFor(slugify(target.value) || phrase);
+    preview.textContent = linkFor(slugify(target.value) || phrase, Number(picker.value));
   };
   target.addEventListener('input', updatePreview);
+  // A new pick plays at once: the laugh, or the first tier of the escalation.
+  picker.addEventListener('pointerdown', wakeAudio);
+  picker.addEventListener('change', () => {
+    updatePreview();
+    playClip(Number(picker.value) || TIERS[0].n);
+  });
   updatePreview();
 
   copyButton.addEventListener('click', async () => {
