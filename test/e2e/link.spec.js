@@ -52,6 +52,23 @@ test('the box shows exactly what is copied', async ({ page, context }) => {
   await expect(page.locator('#preview-url')).toHaveText(PITCH);
 });
 
+test('the link maker keeps capitals and apostrophes', async ({ page, context }) => {
+  await page.goto('/');
+  const links = {
+    'US Congress': `${HOME}at/US-Congress`,
+    'Tom’s pitch': `${HOME}at/Tom's-pitch`,
+    "the bosses'": `${HOME}at/the-bosses%27`,
+  };
+  for (const [typed, link] of Object.entries(links)) {
+    await page.locator('#laugh-target').fill(typed);
+    await expect(page.locator('#preview-url'), typed).toHaveText(link);
+    expect(await copied(page, context), typed).toBe(link);
+  }
+  await page.goto(new URL(links['Tom’s pitch']).pathname);
+  await expect(page.locator('#headline')).toHaveText("Someone is laughing at Tom's pitch.");
+  await expect(page.locator('#preview-url')).toHaveText(links['Tom’s pitch']);
+});
+
 test('emoji survive the trip through a link', async ({ page }) => {
   await page.goto('/');
   await page.locator('#laugh-target').fill('🚀🌕');

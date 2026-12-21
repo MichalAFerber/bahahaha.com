@@ -1,6 +1,9 @@
 // What the server answers, with no browser and so no JavaScript, which is what a
 // chat app sees when it draws a preview card.
+import { readFileSync } from 'node:fs';
 import { request as requests } from '@playwright/test';
+import { initWasm, Resvg } from '@resvg/resvg-wasm';
+import { painter } from '../../src/og/picture.js';
 import { test, expect } from './fixtures.js';
 
 const REPLY = '/at/your-crypto-pitch';
@@ -53,7 +56,8 @@ test('a reply link answers 200 with its phrase in the preview card', async ({ re
   }
 });
 
-// Everything a card, a search engine, or a reader sees, except og:url.
+// Everything a card, a search engine, or a reader sees, except og:url and the
+// canonical link, which name the link itself.
 const CARD = [
   'description',
   'og:title',
@@ -70,7 +74,6 @@ const card = (page) => ({
   status: page.status,
   title: page.title,
   h1: page.h1,
-  canonical: page.canonical,
   robots: page.headers['x-robots-tag'],
   ...Object.fromEntries(CARD.map((name) => [name, page.meta(name)])),
 });
@@ -86,11 +89,13 @@ test('a link with a number gets the same card as the link without it', async ({ 
       expect(card(numbered), path).toEqual(card(plain));
       const own = plain.meta('og:url').replace('https://bahahaha.com/at/', `https://bahahaha.com/${n}/at/`);
       expect(numbered.meta('og:url'), path).toBe(own);
+      expect(numbered.canonical, path).toBe(own);
     }
+    expect(plain.canonical, phrase).toBe(plain.meta('og:url'));
   }
-  const plain = card(await read(request, REPLY));
-  expect(plain.robots).toBe('noindex');
-  expect(plain.canonical).toBe('https://bahahaha.com/');
+  const plain = await read(request, REPLY);
+  expect(card(plain).robots).toBe('noindex');
+  expect(plain.canonical).toBe('https://bahahaha.com/at/your-crypto-pitch');
   expect(plain.h1).toBe('Someone is laughing at your crypto pitch.');
 });
 
@@ -101,6 +106,7 @@ test('a link with a number and no phrase is the plain page, with its number', as
     expect(card(numbered), path).toEqual(card(plain));
     expect(numbered.h1, path).toBe('Someone is laughing at this.');
     expect(numbered.meta('og:url'), path).toBe('https://bahahaha.com/14/at/');
+    expect(numbered.canonical, path).toBe('https://bahahaha.com/14/at/');
   }
 });
 
@@ -117,6 +123,7 @@ test('a bad number is the plain link, never an error', async ({ request, baseURL
     const page = await read(request, path);
     expect(card(page), path).toEqual(card(plain));
     expect(page.meta('og:url'), path).toBe('https://bahahaha.com/at/your-crypto-pitch');
+    expect(page.canonical, path).toBe('https://bahahaha.com/at/your-crypto-pitch');
     expect(await raw(path), path).toEqual({ status: 200, ogUrl: 'https://bahahaha.com/at/your-crypto-pitch' });
   }
   for (const path of ['/16/at/', '/0/at']) {
@@ -130,7 +137,7 @@ test('a reply link’s preview picture is drawn with its line', async ({ request
   const links = {
     [REPLY]: ['https://bahahaha.com/og/your-crypto-pitch.png', 'your crypto pitch.'],
     '/at/Tom-%26-Jerry%27s-%22big%22-plan': [
-      "https://bahahaha.com/og/Tom-%26-Jerry's-%22big%22-plan.png",
+      'https://bahahaha.com/og/Tom-%26-Jerry%27s-%22big%22-plan.png',
       'Tom & Jerry\'s "big" plan.',
     ],
     '/at/caf%C3%A9-cr%C3%A8me': ['https://bahahaha.com/og/caf%C3%A9-cr%C3%A8me.png', 'café crème.'],
@@ -202,11 +209,54 @@ test('a preview picture answers GET and HEAD only', async ({ request }) => {
   }
 });
 
-test('a reply link stays out of search, and points at the home page', async ({ request }) => {
+test('a reply link stays out of search, and its canonical link is its own address', async ({ request }) => {
   const page = await read(request, REPLY);
   expect(page.headers['x-robots-tag']).toBe('noindex');
-  expect(page.canonical).toBe('https://bahahaha.com/');
-  expect((await read(request, '/')).headers['x-robots-tag']).toBeUndefined();
+  expect(page.canonical).toBe('https://bahahaha.com/at/your-crypto-pitch');
+  expect(page.canonical).toBe(page.meta('og:url'));
+  const home = await read(request, '/');
+  expect(home.headers['x-robots-tag']).toBeUndefined();
+  expect(home.canonical).toBe('https://bahahaha.com/');
+});
+
+test('a link keeps its capitals and apostrophes, on the page and in its card', async ({ request }) => {
+  const links = {
+    "/at/Tom's-pitch": ["https://bahahaha.com/at/Tom's-pitch", "Tom's pitch"],
+    '/at/Tom%27s-pitch': ["https://bahahaha.com/at/Tom's-pitch", "Tom's pitch"],
+    "/14/at/Tom's-pitch": ["https://bahahaha.com/14/at/Tom's-pitch", "Tom's pitch"],
+    '/at/US-Congress': ['https://bahahaha.com/at/US-Congress', 'US Congress'],
+    "/at/the-bosses'": ['https://bahahaha.com/at/the-bosses%27', "the bosses'"],
+    '/14/at/the-bosses%27': ['https://bahahaha.com/14/at/the-bosses%27', "the bosses'"],
+  };
+  for (const [path, [link, phrase]] of Object.entries(links)) {
+    const page = await read(request, path);
+    const headline = `Someone is laughing at ${phrase}.`;
+    expect(page.status, path).toBe(200);
+    expect(page.headers['x-robots-tag'], path).toBe('noindex');
+    expect(page.h1, path).toBe(headline);
+    expect(page.title, path).toBe(`bahahaha.com — ${headline}`);
+    expect(page.meta('og:title'), path).toBe(headline);
+    expect(page.meta('og:image:alt'), path).toBe(`A big red button that says HA, beside the words: ${headline}`);
+    expect(page.meta('og:url'), path).toBe(link);
+    expect(page.canonical, path).toBe(link);
+  }
+
+  // One picture, however its address is written, and it is the line drawn here.
+  const picture = 'https://bahahaha.com/og/Tom%27s-pitch.png';
+  expect((await read(request, "/at/Tom's-pitch")).meta('og:image')).toBe(picture);
+  expect((await read(request, "/at/Tom's-pitch")).meta('twitter:image')).toBe(picture);
+  const served = await (await request.get('/og/Tom%27s-pitch.png')).body();
+  expect(served.equals(await (await request.get("/og/Tom's-pitch.png")).body())).toBe(true);
+  const file = (path) => new Uint8Array(readFileSync(new URL(path, import.meta.url)));
+  const { draw } = painter({
+    Resvg,
+    initWasm,
+    wasm: file('../../node_modules/@resvg/resvg-wasm/index_bg.wasm'),
+    font: file('../../src/og/JetBrainsMono-ExtraBold.ttf.bin'),
+    backdrop: file('../../src/og/backdrop.png.bin'),
+  });
+  expect(served.equals(Buffer.from(await draw("Someone is laughing at Tom's pitch.")))).toBe(true);
+  expect(served.equals(Buffer.from(await draw('Someone is laughing at Toms pitch.')))).toBe(false);
 });
 
 test('a reply link sends the same headers as the home page', async ({ request }) => {

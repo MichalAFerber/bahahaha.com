@@ -6,7 +6,7 @@
 //
 // functions/[n]/at/[[path]].js serves /<n>/at/<phrase> with this same code. The
 // number only picks the laugh, so such a link gets the same card as /at/<phrase>, and
-// only og:url keeps the number, when it is the number of a laugh.
+// only og:url and the canonical link keep the number, when it is the number of a laugh.
 //
 // It only edits the static home page. If that edit fails, the visitor still gets
 // the page, and the browser code writes the headline from the same phrase module.
@@ -26,15 +26,20 @@ import { canDraw } from '../../src/og/worker.js';
 const REPLY_DESCRIPTION = 'Press the big red button to hear how hard.';
 
 // setAttribute escapes quotes but not "&", so "&lt;" in a phrase would read as "<".
-const content = (value) => ({
-  element: (element) => element.setAttribute('content', value.replaceAll('&', '&amp;')),
+const attribute = (name, value) => ({
+  element: (element) => element.setAttribute(name, value.replaceAll('&', '&amp;')),
 });
+const content = (value) => attribute('content', value);
 const text = (value) => ({
   element: (element) => element.setInnerContent(value),
 });
 
 function writeLink(page, phrase, clip) {
-  const rewriter = new HTMLRewriter().on('meta[property="og:url"]', content(linkFor(phrase, clip)));
+  // The link names itself, not the home page whose copy it is.
+  const link = linkFor(phrase, clip);
+  const rewriter = new HTMLRewriter()
+    .on('meta[property="og:url"]', content(link))
+    .on('link[rel="canonical"]', attribute('href', link));
   // With no phrase, the page keeps its own lines, as plain /at/ does.
   if (!phrase) return rewriter.transform(page);
 

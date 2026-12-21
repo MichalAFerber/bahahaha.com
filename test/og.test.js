@@ -205,6 +205,23 @@ test('a picture is drawn, kept under one address per phrase, and marked as never
   );
 });
 
+test('a picture keeps the capitals and apostrophes of its phrase, under one address', async () => {
+  // An old link with a curly apostrophe still shows one.
+  const pictures = {
+    "/og/Tom's-pitch.png": ["Someone is laughing at Tom's pitch.", 'https://bahahaha.com/og/Tom%27s-pitch.png'],
+    '/og/Tom%27s-pitch.png': ["Someone is laughing at Tom's pitch.", 'https://bahahaha.com/og/Tom%27s-pitch.png'],
+    '/og/Tom%E2%80%99s-pitch.png': ['Someone is laughing at Tom’s pitch.', 'https://bahahaha.com/og/Tom%E2%80%99s-pitch.png'],
+  };
+  for (const [path, [line, key]] of Object.entries(pictures)) {
+    const given = tools();
+    await ask(path, given);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(given.record.drew, [line], path);
+    assert.deepEqual(given.record.put.map(([kept]) => kept), [key], path);
+  }
+  assert.ok(canDraw("Someone is laughing at Tom's pitch."), 'the font has the apostrophe');
+});
+
 test('a kept picture is served without drawing it again', async () => {
   const given = tools({ kept: () => new Response('kept') });
   const response = await ask('/og/your-crypto-pitch.png', given);
