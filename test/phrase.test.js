@@ -83,9 +83,47 @@ test('a slug is cut between words', () => {
 
 test('emoji make a link, and a phrase with nothing usable does not', () => {
   assert.equal(slugify('🚀🌕'), '🚀🌕');
-  assert.equal(slugify('To the moon 🚀!'), 'to-the-moon-🚀');
-  assert.equal(slugify("Bob's “quick” question"), 'bobs-quick-question');
-  for (const text of ['', '   ', '!!!', '-_-', '\u200d']) assert.equal(slugify(text), '', text);
+  assert.equal(slugify('To the moon 🚀!'), 'To-the-moon-🚀');
+  for (const text of ['', '   ', '!!!', '-_-', '\u200d', "'''", '’']) assert.equal(slugify(text), '', text);
+});
+
+test('the link maker keeps capitals and apostrophes, and drops straight quotation marks', () => {
+  assert.equal(slugify('US Congress'), 'US-Congress');
+  assert.equal(slugify("Tom's pitch"), "Tom's-pitch");
+  assert.equal(slugify('Tom’s pitch'), "Tom's-pitch", 'a phone’s curly apostrophe is written straight');
+  assert.equal(slugify("rock 'n' roll"), "rock-'n'-roll");
+  assert.equal(slugify('Bob said "no"'), 'Bob-said-no');
+  assert.equal(slugify("Bob's “quick” question"), "Bob's-quick-question");
+  // Still at most 80 characters, cut between words.
+  assert.equal(slugify("Tom's ".repeat(20)), Array(13).fill("Tom's").join('-'));
+});
+
+test('a link the link maker writes shows what was typed', () => {
+  assert.equal(linkFor(slugify('US Congress')), 'https://bahahaha.com/at/US-Congress');
+  assert.equal(linkFor(slugify('Tom’s pitch')), "https://bahahaha.com/at/Tom's-pitch");
+  assert.equal(linkFor(slugify("Tom's pitch"), 14), "https://bahahaha.com/14/at/Tom's-pitch");
+  assert.equal(phraseFromUrl("https://bahahaha.com/at/Tom's-pitch"), "Tom's pitch");
+  assert.equal(phraseFromUrl("https://bahahaha.com/14/at/Tom's-pitch"), "Tom's pitch");
+  for (const typed of ['US Congress', "Tom's pitch", 'Tom’s pitch', "rock 'n' roll", "the bosses'", "'tis"]) {
+    for (const n of [0, 14]) {
+      const link = linkFor(slugify(typed), n);
+      assert.equal(phraseFromUrl(link), typed.replaceAll('’', "'"), link);
+      assert.equal(clipFromUrl(link), n, link);
+    }
+  }
+});
+
+test('an apostrophe at the end of a link goes as %27, which chat apps keep in the link', () => {
+  assert.equal(slugify("the bosses'"), "the-bosses'");
+  assert.equal(linkFor(slugify("the bosses'")), 'https://bahahaha.com/at/the-bosses%27');
+  assert.equal(linkFor(slugify("the bosses'"), 14), 'https://bahahaha.com/14/at/the-bosses%27');
+  assert.equal(linkFor("the bosses''"), 'https://bahahaha.com/at/the-bosses%27%27');
+  assert.equal(phraseFromUrl('https://bahahaha.com/at/the-bosses%27'), "the bosses'");
+  assert.equal(phraseFromUrl("https://bahahaha.com/at/the-bosses'"), "the bosses'");
+  // A cut that ends at an apostrophe gets the same treatment.
+  const slug = slugify(`${'a'.repeat(70)} bosses' ${'b'.repeat(20)}`);
+  assert.equal(slug, `${'a'.repeat(70)}-bosses'`);
+  assert.ok(linkFor(slug).endsWith("-bosses%27"), linkFor(slug));
 });
 
 test('the address of a phrase shows that phrase', () => {
@@ -154,6 +192,12 @@ test('a picture’s address names its phrase by the same rules as a link', () =>
   assert.equal(phraseFromPicture(pictureFor(long)), long);
   assert.equal(pictureFor('your crypto pitch'), 'https://bahahaha.com/og/your-crypto-pitch.png');
   assert.equal(pictureFor(''), 'https://bahahaha.com/og.png');
+  // No one reads a picture's address, so every apostrophe in it goes as %27.
+  assert.equal(pictureFor("Tom's pitch"), 'https://bahahaha.com/og/Tom%27s-pitch.png');
+  assert.equal(pictureFor("the bosses'"), 'https://bahahaha.com/og/the-bosses%27.png');
+  for (const path of ["Tom's-pitch", 'Tom%27s-pitch']) {
+    assert.equal(phraseFromPicture(`https://bahahaha.com/og/${path}.png`), "Tom's pitch", path);
+  }
 
   const picture = (path) => phraseFromPicture(`https://bahahaha.com/og/${path}`);
   for (const path of ['Your_Crypto+Pitch', '%E2%80%AEhctip', `${'a'.repeat(10000)}`, '100%-legit', '%3Cb%3E-%26-co']) {

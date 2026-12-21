@@ -5,7 +5,6 @@ import Base from '../layouts/Base.astro';
 import { SITE_ORIGIN, headlineFor, linkFor, titleFor } from '../features/phrase.js';
 import { CLIPS, SETS } from '../features/laugh-clips.js';
 
-const source = 'https://github.com/TGWAB/bahahaha.com/blob/main/src/features';
 const description =
   'A deadpan reply link for absurd takes, bad quotes, and delusional sales pitches.';
 ---
@@ -84,11 +83,7 @@ const description =
     <p class="card-status" id="copy-status" aria-live="polite"></p>
   </section>
 
-  <p class="trust mt-6 text-center">No accounts · No cookies · Open source · MIT</p>
-
-  <p class="source mt-2 mb-8 text-center text-[0.82rem]">
-    Source: <a href={`${source}/laugh.js`} target="_blank" rel="noopener">the laugh button</a> · <a href={`${source}/reply-link.js`} target="_blank" rel="noopener">the link maker</a>
-  </p>
+  <p class="trust mt-6 mb-8 text-center">No accounts · No cookies · Open source · MIT</p>
 </Base>
 
 <style>
@@ -103,13 +98,6 @@ const description =
   #mute-toggle[aria-pressed='true'] .sound-off,
   #mute-toggle[aria-pressed='false'] .sound-on {
     display: none;
-  }
-  .source a {
-    display: inline-block;
-    padding-block: 0.8rem;
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
   }
 </style>
 

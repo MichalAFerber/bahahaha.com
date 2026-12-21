@@ -20,8 +20,8 @@ Built to the TGWAB Dev Standards **v7.0.4** (internal).
 | Path | What answers |
 | --- | --- |
 | `/` | The laugh page, static. `/?at=your+crypto+pitch` sets the headline in the browser. |
-| `/at/<phrase>` | A Pages Function, [`functions/at/[[path]].js`](functions/at/%5B%5Bpath%5D%5D.js). It fetches the static laugh page and writes the phrase into the title, the descriptions, the preview tags, and the headline, and points `og:image` and `twitter:image` at the link’s own picture. |
-| `/<n>/at/<phrase>` | The same Function, through [`functions/[n]/at/[[path]].js`](functions/%5Bn%5D/at/%5B%5Bpath%5D%5D.js). The page plays laugh `n` on every press. The number only picks the laugh, so the page and its card are those of `/at/<phrase>`, except that `og:url` keeps the number. A number that is not a laugh’s, such as `0`, `16`, or `abc`, gets the plain page, and an `og:url` without it. With no phrase, the link is `/<n>/at/`. |
+| `/at/<phrase>` | A Pages Function, [`functions/at/[[path]].js`](functions/at/%5B%5Bpath%5D%5D.js). It fetches the static laugh page and writes the phrase into the title, the descriptions, the preview tags, and the headline. It points `og:url` and the canonical link at the link itself, and `og:image` and `twitter:image` at the link’s own picture. |
+| `/<n>/at/<phrase>` | The same Function, through [`functions/[n]/at/[[path]].js`](functions/%5Bn%5D/at/%5B%5Bpath%5D%5D.js). The page plays laugh `n` on every press. The number only picks the laugh, so the page and its card are those of `/at/<phrase>`, except that `og:url` and the canonical link keep the number. A number that is not a laugh’s, such as `0`, `16`, or `abc`, gets the plain page, and an `og:url` and a canonical link without it. With no phrase, the link is `/<n>/at/`. |
 | `/og/<phrase>.png` | A second Function, [`functions/og/[[path]].js`](functions/og/%5B%5Bpath%5D%5D.js). It draws the link’s line, as in “Someone is laughing at your crypto pitch.”, on the `og.png` card, 1200×630, with [resvg](https://github.com/linebender/resvg) and the site’s own font. |
 | `/docs/`, `/privacy/`, `/terms/` | Static pages. |
 | `/sounds/<name>.mp3` | The 15 laughs, static. [`laugh-clips.js`](src/features/laugh-clips.js) gives each one its permanent number. |
@@ -37,7 +37,7 @@ The picture is drawn when it is first asked for, and stored nowhere of ours. It 
 
 If the reply link’s Function fails, the visitor still gets the static page, and the browser writes the headline.
 
-Reply links answer with `X-Robots-Tag: noindex` and a canonical link to the home page, because anyone can write anything in one.
+Reply links answer with `X-Robots-Tag: noindex`, because anyone can write anything in one. A reply link’s canonical link is the link itself, the same address as its `og:url`.
 
 ## Develop
 
@@ -93,7 +93,7 @@ The laughing button, the icons, and the preview picture were drawn for this site
 Departures from the standards, each with its reason, its date, and whether it is permanent.
 
 - §8—analytics host—the tag, the policy, and the tests use `plausible.tgwab.us`, because the host the standard names is being retired—2026-12-20—review 2027-06-20
-- §11—`og:url` matches the canonical URL—on a reply link `og:url` is the link itself, because some apps fetch that address for the card and would show the home page’s; the canonical link still points home—2026-12-20—permanent
+- §11—the trailing slash on canonical and `og:url` addresses—a reply link’s canonical link and `og:url` are the link as the link maker writes it, `/at/<phrase>` with no trailing slash, because that address answers 200 and is the one people share—2026-12-21—permanent
 - §12—the shared API middleware—there is no API to put it in front of; the one Function sends the headers itself, from a module generated out of `public/_headers`—2026-12-20—permanent
 - §15—the workerd globals test—it needs a Vitest pool this repository does not have; the browser tests run the Function on the emulator instead—2026-12-20—permanent
 

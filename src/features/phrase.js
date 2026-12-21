@@ -21,9 +21,9 @@ const MAX_SLUG = 80; // what the link maker writes
 const INVISIBLE = /(?![\u200c\u200d])[\p{Cc}\p{Cf}\p{Cs}\ufffd]/gu;
 const SOMETHING_TO_READ = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
-// Letters, accents, digits, and emoji survive in a slug. The rest is a gap.
+// Letters, accents, digits, apostrophes, and emoji survive in a slug. The rest is a gap.
 const NOT_IN_A_SLUG =
-  /[^\p{L}\p{M}\p{N}\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200c\u200d]+/gu;
+  /[^\p{L}\p{M}\p{N}\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}'\u200c\u200d]+/gu;
 const WORTH_A_LINK = /[\p{L}\p{N}\p{Extended_Pictographic}\p{Regional_Indicator}]/u;
 
 /** Whole characters, so a cut never lands inside an emoji. */
@@ -115,13 +115,19 @@ const slugOf = (phrase) => encodeURIComponent(phrase.replaceAll(' ', '-'));
 export function linkFor(phrase, n = 0) {
   const number = clipNumber(n);
   if (!phrase && !number) return `${SITE_ORIGIN}/`;
-  return `${SITE_ORIGIN}${number ? `/${number}` : ''}/at/${phrase ? slugOf(phrase) : ''}`;
+  // Chat apps leave an apostrophe at the end out of the link they make, but not %27.
+  const slug = phrase ? slugOf(phrase).replace(/'(?='*$)/g, '%27') : '';
+  return `${SITE_ORIGIN}${number ? `/${number}` : ''}/at/${slug}`;
 }
 
-/** The address of the preview picture that shows this phrase. */
+/**
+ * The address of the preview picture that shows this phrase. No one reads it, so
+ * every apostrophe goes as %27, and an app that puts the address in quotes, as in
+ * CSS's url('…'), cannot take one for the end of it.
+ */
 export function pictureFor(phrase) {
   if (!phrase) return `${SITE_ORIGIN}/og.png`;
-  return `${SITE_ORIGIN}/og/${slugOf(phrase)}.png`;
+  return `${SITE_ORIGIN}/og/${slugOf(phrase).replaceAll("'", '%27')}.png`;
 }
 
 /** The phrase a picture's address names, read by the same rules as a reply link. */
@@ -130,11 +136,15 @@ export function phraseFromPicture(href) {
   return slug ? phraseFromUrl(`${SITE_ORIGIN}/at/${slug}`) : '';
 }
 
-/** Turns typed text into the last part of a link, or '' when nothing usable is left. */
+/**
+ * Turns typed text into the last part of a link, or '' when nothing usable is left.
+ * Capitals and apostrophes stay. A phone's curly apostrophe is written straight, so
+ * the link shows ' and not %E2%80%99, and straight quotation marks are dropped.
+ */
 export function slugify(text) {
   const slug = text
-    .toLowerCase()
-    .replace(/['’"]/g, '')
+    .replaceAll('’', "'")
+    .replaceAll('"', '')
     .replace(NOT_IN_A_SLUG, '-')
     .replace(/^-|-$/g, '');
   return WORTH_A_LINK.test(slug) ? clip(slug, MAX_SLUG, '-') : '';
