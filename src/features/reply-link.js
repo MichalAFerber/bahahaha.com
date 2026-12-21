@@ -1,7 +1,7 @@
 // The headline, and the form that builds a reply link. The rules for a phrase and a
 // laugh's number live in phrase.js, which the Pages Function shares. Anyone can write
 // a phrase, so it only ever reaches the page through textContent.
-import { TIERS, playClip } from './laugh.js';
+import { TIERS, playClip, wakeAudio } from './laugh.js';
 import { clipFromUrl, headlineFor, linkFor, phraseFromUrl, slugify, titleFor } from './phrase.js';
 
 export function initReplyLink() {
@@ -25,6 +25,7 @@ export function initReplyLink() {
   };
   target.addEventListener('input', updatePreview);
   // A new pick plays at once: the laugh, or the first tier of the escalation.
+  picker.addEventListener('pointerdown', wakeAudio);
   picker.addEventListener('change', () => {
     updatePreview();
     playClip(Number(picker.value) || TIERS[0].n);

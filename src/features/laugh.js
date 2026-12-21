@@ -98,6 +98,14 @@ function decode(file) {
   return decoded.get(file);
 }
 
+/**
+ * Starts the audio during a touch or a click, before the event that plays. iOS may not
+ * count a picker's change event as a tap, and it starts sound only during one.
+ */
+export function wakeAudio() {
+  if (sound) ensureAudio();
+}
+
 /** Downloads laugh n, without decoding it, so that the press that plays it starts at once. */
 export function prefetchClip(n) {
   const clip = clipNumbered(n);
