@@ -366,7 +366,7 @@ test('unknown addresses are a real 404', async ({ request }) => {
 
 test('every page has its own title, description, and canonical address', async ({ request }) => {
   const seen = new Set();
-  for (const path of ['/', '/docs/', '/privacy/', '/terms/']) {
+  for (const path of ['/', '/docs/', '/laughs/', '/privacy/', '/terms/']) {
     const page = await read(request, path);
     expect(page.status, path).toBe(200);
     expect(page.canonical, path).toBe(`https://bahahaha.com${path}`);
@@ -377,14 +377,63 @@ test('every page has its own title, description, and canonical address', async (
     expect(page.meta('twitter:card'), path).toBe('summary_large_image');
     seen.add(page.title).add(page.meta('description'));
   }
-  expect(seen.size).toBe(8);
+  expect(seen.size).toBe(10);
   const missing = await read(request, '/nope');
   expect(missing.meta('og:image')).toBe(OG_PNG);
   expect(missing.meta('twitter:image')).toBe(OG_PNG);
 });
 
+test('the laughs page is a page of its own, open to search and in the sitemap', async ({ request }) => {
+  const page = await read(request, '/laughs/');
+  const title = 'Laughs — bahahaha.com';
+  const description =
+    'All fifteen recorded laughs, in three sets, each with a play button and the number that puts it in a reply link.';
+  expect(page.status).toBe(200);
+  expect(page.title).toBe(title);
+  expect(page.h1).toBe('Every laugh, by number.');
+  expect(page.canonical).toBe('https://bahahaha.com/laughs/');
+  expect(page.headers['x-robots-tag']).toBeUndefined();
+  expect(page.html).not.toContain('name="robots"');
+  const tags = [
+    'description',
+    'og:type',
+    'og:site_name',
+    'og:title',
+    'og:description',
+    'og:url',
+    'og:image',
+    'og:image:width',
+    'og:image:height',
+    'og:image:alt',
+    'twitter:card',
+    'twitter:title',
+    'twitter:description',
+    'twitter:image',
+    'twitter:creator',
+  ];
+  expect(Object.fromEntries(tags.map((name) => [name, page.meta(name)]))).toEqual({
+    description,
+    'og:type': 'website',
+    'og:site_name': 'bahahaha.com',
+    'og:title': title,
+    'og:description': description,
+    'og:url': 'https://bahahaha.com/laughs/',
+    'og:image': OG_PNG,
+    'og:image:width': '1200',
+    'og:image:height': '630',
+    'og:image:alt': OG_ALT,
+    'twitter:card': 'summary_large_image',
+    'twitter:title': title,
+    'twitter:description': description,
+    'twitter:image': OG_PNG,
+    'twitter:creator': '@michalaferber',
+  });
+  const sitemap = await (await request.get('/sitemap-0.xml')).text();
+  expect(sitemap).toContain('<loc>https://bahahaha.com/laughs/</loc>');
+});
+
 test('the footer credit is served exactly', async ({ request }) => {
-  for (const path of ['/', REPLY, '/docs/', '/nope']) {
+  for (const path of ['/', REPLY, '/docs/', '/laughs/', '/nope']) {
     const { html } = await read(request, path);
     const credit = html.match(/<p class="credit[^>]*>([\s\S]*?)<\/p>/)[1];
     expect(credit, path).toBe(
@@ -408,9 +457,9 @@ test('the files for robots and people are served correctly', async ({ request })
 
   const sitemap = (await get('/sitemap-0.xml')).body;
   expect([...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => loc)).toEqual(
-    ['', 'docs/', 'privacy/', 'terms/'].map((path) => `https://bahahaha.com/${path}`),
+    ['', 'docs/', 'laughs/', 'privacy/', 'terms/'].map((path) => `https://bahahaha.com/${path}`),
   );
-  expect(sitemap.match(/<lastmod>/g)).toHaveLength(4);
+  expect(sitemap.match(/<lastmod>/g)).toHaveLength(5);
   expect(sitemap).not.toMatch(/changefreq|priority/);
 
   const security = await get('/.well-known/security.txt');

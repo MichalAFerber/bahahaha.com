@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { CLIPS, SETS } from '../features/laugh-clips.js';
+import LaughTable from '../components/LaughTable.astro';
 import { TIERS } from '../features/laugh.js';
 
 const repo = 'https://github.com/TGWAB/bahahaha.com';
@@ -84,31 +84,7 @@ const licenses = `${repo}/blob/main/public/sounds/LICENSES.md`;
       <code>https://bahahaha.com/14/at/</code> does, and the page says “Someone is laughing at this.”
     </p>
 
-    <table id="laugh-numbers">
-      <thead>
-        <tr><th scope="col">Number</th><th scope="col">Laugh</th><th scope="col">Hear it</th></tr>
-      </thead>
-      {
-        SETS.map((set) => (
-          <tbody>
-            <tr>
-              <th colspan="3" scope="rowgroup">Set {set.letter}: {set.name}</th>
-            </tr>
-            {CLIPS.filter((clip) => clip.set === set.id).map((clip) => (
-              <tr>
-                <td>{clip.n}</td>
-                <td>{clip.name}</td>
-                <td>
-                  <button class="play" type="button" data-clip={clip.n} aria-label={`Play ${clip.n}, ${clip.name}`}>
-                    Play
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        ))
-      }
-    </table>
+    <LaughTable />
 
     <h3>The phrase</h3>
     <ul>

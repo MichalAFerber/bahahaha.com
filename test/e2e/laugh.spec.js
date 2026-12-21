@@ -91,6 +91,7 @@ test('a page fetches only its first laugh before a press, and decodes nothing', 
     '/16/at/your-crypto-pitch': [FIRST],
     '/14/at/your-crypto-pitch': ['/sounds/sad-trombone.mp3'],
     '/docs/': [],
+    '/laughs/': [],
     '/privacy/': [],
   };
   for (const [path, expected] of Object.entries(pages)) {

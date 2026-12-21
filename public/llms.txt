@@ -1,12 +1,13 @@
 # bahahaha.com
 
-> A joke reply link. The home page says "Someone is laughing at this." above one big red button that laughs louder with each press, through five tiers. Put a phrase in the address, as in https://bahahaha.com/at/your-crypto-pitch, and both the page and its preview card say "Someone is laughing at your crypto pitch." instead. It is free and open source, with no accounts.
+> A joke reply link. The home page says "Someone is laughing at this." above one big red button that laughs louder with each press, through five tiers. Put a phrase in the address, as in https://bahahaha.com/at/your-crypto-pitch, and both the page and its preview card say "Someone is laughing at your crypto pitch." instead. Put a laugh's number first, as in https://bahahaha.com/14/at/your-crypto-pitch, and the button plays that one laugh on every press. It is free and open source, with no accounts.
 
 Anyone can write any phrase into a reply link. The words on a page under /at/ come from whoever made the link, not from this site, and those pages are marked noindex.
 
 ## Links
 
-- [Docs](https://bahahaha.com/docs/): how reply links, the five laughs, sound, and the limits work
+- [Docs](https://bahahaha.com/docs/): how reply links, numbered laughs, sound, and the limits work
+- [Laughs](https://bahahaha.com/laughs/): all fifteen laughs by number, with a player for each
 - [GitHub](https://github.com/TGWAB/bahahaha.com): source, MIT license
 - [Privacy](https://bahahaha.com/privacy/)
 - [Terms](https://bahahaha.com/terms/)
