@@ -1,7 +1,7 @@
 // The page itself: policy, layout, size of targets, contrast, and themes.
 import { test, expect, ANALYTICS } from './fixtures.js';
 
-const PATHS = ['/', '/at/your-crypto-pitch', '/docs/', '/privacy/', '/terms/', '/nope'];
+const PATHS = ['/', '/at/your-crypto-pitch', '/docs/', '/privacy/', '/terms/', '/listen/', '/nope'];
 const THEMES = ['light', 'dark'];
 
 test('nothing breaks the policy, and only analytics is asked for outside', async ({

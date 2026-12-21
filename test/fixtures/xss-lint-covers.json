@@ -7,6 +7,8 @@
     "src/features/reply-link.js",
     "src/features/phrase.js",
     "src/features/laugh.js",
+    "src/features/laugh-clips.js",
+    "src/features/listen.js",
     "src/layouts/Base.astro"
   ],
   "why": "the Function and reply-link.js write a phrase that anyone can choose into the page, and Base.astro writes the JSON-LD"

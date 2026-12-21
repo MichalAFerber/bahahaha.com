@@ -10,7 +10,10 @@ export default defineConfig({
   build: { format: 'directory' },
   // Astro 7's default strips the space between adjacent inline elements (DS §2).
   compressHTML: true,
-  // Reply links under /at/ are not pages in the build, so they never get in here.
-  integrations: [sitemap({ lastmod: new Date() })],
+  // Reply links under /at/ are not pages in the build, so they never get in here. The
+  // listen page is, and it is kept out: it is noindex and linked from nowhere.
+  integrations: [
+    sitemap({ lastmod: new Date(), filter: (page) => new URL(page).pathname !== '/listen/' }),
+  ],
   vite: { plugins: [tailwindcss()] },
 });

@@ -1,0 +1,128 @@
+---
+// The listen page: three candidate sets of recorded laughs, and today's synthesized
+// ones, to choose from by ear. It is not linked from anywhere and stays out of search:
+// `missing` is Base's noindex switch (meta robots noindex, no canonical, no og:url), and
+// astro.config.mjs leaves this page out of the sitemap.
+import Base from '../layouts/Base.astro';
+import { CLIPS, SETS, TIERS } from '../features/laugh-clips.js';
+
+// Copied from the TIERS names in src/features/laugh.js.
+const TODAY = [
+  'Polite Corporate Chuckle',
+  'Genuine Snort',
+  'Sitcom Studio Laugh',
+  'Unhinged Cackle',
+  'Full Supervillain Monologue Laugh',
+];
+---
+
+<Base
+  title="Listen — bahahaha.com"
+  description="Three candidate sets of laughs for the big red button, beside the ones it makes today."
+  missing
+>
+  <div class="prose pb-4">
+    <h1>Which laugh?</h1>
+    <p>
+      Three sets of sounds that could replace the button’s laughs. Each has five tiers, from {
+        TIERS[0].toLowerCase()
+      } to {TIERS[4].toLowerCase()}. Tap one to hear it. Nothing plays until you tap.
+    </p>
+    <p>
+      Every sound has a number, so you can name the one you like. The laughs the button makes today
+      are at the bottom, for comparison.
+    </p>
+  </div>
+
+  {
+    SETS.map((set) => (
+      <section class="listen-set card" aria-labelledby={`set-${set.id}`}>
+        <h2 class="listen-heading" id={`set-${set.id}`}>
+          {set.letter}. {set.name}
+        </h2>
+        <p class="listen-blurb">{set.blurb}</p>
+        <ol class="listen-tiers">
+          {CLIPS.filter((clip) => clip.set === set.id).map((clip) => (
+            <li>
+              <button class="action listen-play" type="button" data-clip={clip.id}>
+                <span>
+                  Tier {clip.tier}: {clip.name}
+                </span>
+                <span>#{clip.n}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p class="card-status" aria-live="polite"></p>
+      </section>
+    ))
+  }
+
+  <section class="listen-set card" aria-labelledby="set-today">
+    <h2 class="listen-heading" id="set-today">Today’s laughs</h2>
+    <p class="listen-blurb">What the button plays now, made in the browser as you tap.</p>
+    <ol class="listen-tiers">
+      {
+        TODAY.map((name, i) => (
+          <li>
+            <button class="action action-second listen-play" type="button" data-synth={i}>
+              <span>
+                Tier {i + 1}: {name}
+              </span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="card-status" aria-live="polite"></p>
+  </section>
+
+  <div class="prose pt-2">
+    <p>
+      Every recording is in the public domain (CC0), from Freesound. The <a href="/sounds/LICENSES.md"
+        >list of sources</a
+      > names each one and its author.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .listen-set {
+    margin-bottom: 1.5rem;
+  }
+  .listen-heading {
+    margin-bottom: 0.35rem;
+    font-size: 1.35rem;
+    line-height: 1.1;
+  }
+  .listen-blurb {
+    margin-bottom: 0.9rem;
+    font-size: 0.9rem;
+  }
+  .listen-tiers {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .listen-play {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.75rem;
+    text-align: left;
+  }
+  /* Color and a ring, so the playing button stands out in both themes. */
+  .listen-play[data-playing] {
+    background: var(--second);
+    color: var(--on-second);
+    box-shadow: inset 0 0 0 4px currentColor;
+  }
+  .listen-play[data-synth][data-playing] {
+    background: var(--solid);
+    color: var(--on-solid);
+  }
+</style>
+
+<script>
+  import { initListenPage } from '../features/listen.js';
+
+  initListenPage();
+</script>
