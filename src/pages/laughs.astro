@@ -1,0 +1,40 @@
+---
+// Every recorded laugh, by set, with its number, a play button, and its link form. The
+// table is the one /docs/ shows. A laugh downloads only when its button is pressed.
+import Base from '../layouts/Base.astro';
+import LaughTable from '../components/LaughTable.astro';
+
+const licenses = 'https://github.com/TGWAB/bahahaha.com/blob/main/public/sounds/LICENSES.md';
+---
+
+<Base
+  title="Laughs — bahahaha.com"
+  description="All fifteen recorded laughs, in three sets, each with a play button and the number that puts it in a reply link."
+>
+  <article class="prose">
+    <h1>Every laugh, by number.</h1>
+    <p>
+      There are fifteen laughs, in three sets of five. The <a href="/">big red button</a> climbs set B,
+      the laugh track, one tier per press.
+    </p>
+    <p>
+      Any one laugh can go in a link by its number, and that link plays it on every press. Under each
+      name is its link, with the phrase left out. <a href="/docs/#by-hand">Make a link by hand</a> has
+      the rest.
+    </p>
+
+    <LaughTable blurbs links />
+
+    <p>
+      The laughs are CC0 recordings from <a href="https://freesound.org/" target="_blank" rel="noopener"
+        >Freesound</a
+      >; <a href={licenses} target="_blank" rel="noopener">LICENSES.md</a> lists each one.
+    </p>
+  </article>
+</Base>
+
+<script>
+  import { initClipButtons } from '../features/laugh.js';
+
+  initClipButtons();
+</script>

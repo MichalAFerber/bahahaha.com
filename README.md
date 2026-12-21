@@ -2,7 +2,7 @@
 
 bahahaha.com is a joke reply link: one page with one big red laugh button, and a web address that says what the button is laughing at. It is a Class A project—public and open source under the MIT License.
 
-**Live: [bahahaha.com](https://bahahaha.com/)** · [Docs](https://bahahaha.com/docs/) · [Privacy](https://bahahaha.com/privacy/)
+**Live: [bahahaha.com](https://bahahaha.com/)** · [Docs](https://bahahaha.com/docs/) · [Laughs](https://bahahaha.com/laughs/) · [Privacy](https://bahahaha.com/privacy/)
 
 Built to the TGWAB Dev Standards **v7.0.4** (internal).
 
@@ -23,7 +23,7 @@ Built to the TGWAB Dev Standards **v7.0.4** (internal).
 | `/at/<phrase>` | A Pages Function, [`functions/at/[[path]].js`](functions/at/%5B%5Bpath%5D%5D.js). It fetches the static laugh page and writes the phrase into the title, the descriptions, the preview tags, and the headline. It points `og:url` and the canonical link at the link itself, and `og:image` and `twitter:image` at the link’s own picture. |
 | `/<n>/at/<phrase>` | The same Function, through [`functions/[n]/at/[[path]].js`](functions/%5Bn%5D/at/%5B%5Bpath%5D%5D.js). The page plays laugh `n` on every press. The number only picks the laugh, so the page and its card are those of `/at/<phrase>`, except that `og:url` and the canonical link keep the number. A number that is not a laugh’s, such as `0`, `16`, or `abc`, gets the plain page, and an `og:url` and a canonical link without it. With no phrase, the link is `/<n>/at/`. |
 | `/og/<phrase>.png` | A second Function, [`functions/og/[[path]].js`](functions/og/%5B%5Bpath%5D%5D.js). It draws the link’s line, as in “Someone is laughing at your crypto pitch.”, on the `og.png` card, 1200×630, with [resvg](https://github.com/linebender/resvg) and the site’s own font. |
-| `/docs/`, `/privacy/`, `/terms/` | Static pages. |
+| `/docs/`, `/laughs/`, `/privacy/`, `/terms/` | Static pages. [`laughs.astro`](src/pages/laughs.astro) lists every laugh by set, with its number, its link, and a button that plays it. It shares its table, [`LaughTable.astro`](src/components/LaughTable.astro), with the docs. |
 | `/sounds/<name>.mp3` | The 15 laughs, static. [`laugh-clips.js`](src/features/laugh-clips.js) gives each one its permanent number. |
 | Anything else | A real 404. |
 

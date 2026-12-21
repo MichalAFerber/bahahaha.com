@@ -1,7 +1,7 @@
 // The page itself: policy, layout, size of targets, contrast, and themes.
 import { test, expect, ANALYTICS } from './fixtures.js';
 
-const PATHS = ['/', '/at/your-crypto-pitch', '/14/at/your-crypto-pitch', '/docs/', '/privacy/', '/terms/', '/nope'];
+const PATHS = ['/', '/at/your-crypto-pitch', '/14/at/your-crypto-pitch', '/docs/', '/laughs/', '/privacy/', '/terms/', '/nope'];
 const THEMES = ['light', 'dark'];
 
 test('nothing breaks the policy, and only analytics is asked for outside', async ({
@@ -119,6 +119,20 @@ test('the toggle changes the theme, and the next visit remembers', async ({ page
   // The privacy page says this is all that is saved.
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toBe('{"theme":"dark"}');
   expect(await page.context().cookies()).toEqual([]);
+});
+
+test('the footer links to the laughs page on every page, between Docs and Support', async ({ page }) => {
+  for (const path of PATHS) {
+    await page.goto(path);
+    const links = await page
+      .locator('footer nav[aria-label="Resources"] a')
+      .evaluateAll((anchors) => anchors.map((a) => [a.textContent.trim(), a.getAttribute('href')]));
+    expect(links, path).toEqual([
+      ['Docs', '/docs/'],
+      ['Laughs', '/laughs/'],
+      ['Support', 'https://github.com/TGWAB/bahahaha.com/issues'],
+    ]);
+  }
 });
 
 test('headings use the bundled font', async ({ page }) => {

@@ -1,0 +1,49 @@
+---
+// The numbered laughs, by set, each with a play button: the one table on /docs/ and
+// /laughs/, built from laugh-clips.js. A page plays them with initClipButtons() from
+// laugh.js. /laughs/ adds each set's blurb, and each laugh's link under its name; /docs/
+// shows neither. Each optional part starts on the line of the tag before it, so that one
+// left out leaves no extra space. No scoped style here: it would add an attribute to every
+// cell.
+import { CLIPS, SETS } from '../features/laugh-clips.js';
+import { linkFor } from '../features/phrase.js';
+
+const { blurbs = false, links = false } = Astro.props;
+// bahahaha.com/14/at/…: the link that plays laugh 14, with the phrase left out. It may
+// break only after the domain, never inside a part.
+const linkParts = (n) => {
+  const link = linkFor('', n).replace('https://', '');
+  const cut = link.indexOf('/') + 1;
+  return [link.slice(0, cut), `${link.slice(cut)}…`];
+};
+---
+
+<table id="laugh-numbers">
+  <thead>
+    <tr><th scope="col">Number</th><th scope="col">Laugh</th><th scope="col">Hear it</th></tr>
+  </thead>
+  {
+    SETS.map((set) => (
+      <tbody>
+        <tr>
+          <th colspan="3" scope="rowgroup">Set {set.letter}: {set.name}</th>
+        </tr>{blurbs && (
+          <tr>
+            <td colspan="3">{set.blurb}</td>
+          </tr>
+        )}
+        {CLIPS.filter((clip) => clip.set === set.id).map((clip) => (
+          <tr>
+            <td>{clip.n}</td>
+            <td>{clip.name}{links && <code class="mt-1 block px-0 text-[0.8rem] wrap-normal">{linkParts(clip.n)[0]}<wbr />{linkParts(clip.n)[1]}</code>}</td>
+            <td>
+              <button class="play" type="button" data-clip={clip.n} aria-label={`Play ${clip.n}, ${clip.name}`}>
+                Play
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    ))
+  }
+</table>
