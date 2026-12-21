@@ -47,7 +47,6 @@ const description =
     <h1 class="headline" id="headline">{headlineFor('')}</h1>
     <button class="laugh-button" id="laugh-button" type="button" aria-describedby="tier-caption">HA</button>
     <p class="tier-caption" id="tier-caption" aria-live="polite">Tap to begin the laughing.</p>
-    <p class="trust">No accounts · No cookies · Open source · MIT</p>
   </section>
 
   <section class="card" id="pass-the-laugh-along" aria-labelledby="generator-heading">
@@ -71,7 +70,9 @@ const description =
     <p class="card-status" id="copy-status" aria-live="polite"></p>
   </section>
 
-  <p class="source mt-6 mb-8 text-center text-[0.82rem]">
+  <p class="trust mt-6 text-center">No accounts · No cookies · Open source · MIT</p>
+
+  <p class="source mt-2 mb-8 text-center text-[0.82rem]">
     Source: <a href={`${source}/laugh.js`} target="_blank" rel="noopener">the laugh button</a> · <a href={`${source}/reply-link.js`} target="_blank" rel="noopener">the link maker</a>
   </p>
 </Base>

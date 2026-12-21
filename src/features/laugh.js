@@ -23,6 +23,9 @@ function ensureAudio() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return false;
   if (!ctx) {
+    // iOS mutes Web Audio with the ring/silent switch unless the page asks for
+    // playback (Safari 17+). Someone who pressed the button wants to hear it.
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ctx = new AudioCtx();
     master = ctx.createGain();
     master.gain.value = VOLUME;
