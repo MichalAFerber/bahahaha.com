@@ -1,7 +1,14 @@
 // The phrase rules that the browser and the Pages Function share.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { headlineFor, linkFor, phraseFromUrl, slugify } from '../src/features/phrase.js';
+import {
+  headlineFor,
+  linkFor,
+  phraseFromPicture,
+  phraseFromUrl,
+  pictureFor,
+  slugify,
+} from '../src/features/phrase.js';
 
 const at = (path) => phraseFromUrl(`https://bahahaha.com/at/${path}`);
 const points = (text) => [...text].length;
@@ -86,6 +93,25 @@ test('the address of a phrase shows that phrase', () => {
   const long = at('very-'.repeat(2000));
   assert.equal(phraseFromUrl(linkFor(long)), long);
   assert.equal(linkFor(''), 'https://bahahaha.com/');
+});
+
+test('a picture’s address names its phrase by the same rules as a link', () => {
+  const phrases = ['your crypto pitch', 'café crème', '🚀🌕', '50% off?', 'a/b & "c"', "Tom's “big” plan", 'cat.png'];
+  for (const phrase of phrases) assert.equal(phraseFromPicture(pictureFor(phrase)), phrase);
+  const long = at('very-'.repeat(2000));
+  assert.equal(phraseFromPicture(pictureFor(long)), long);
+  assert.equal(pictureFor('your crypto pitch'), 'https://bahahaha.com/og/your-crypto-pitch.png');
+  assert.equal(pictureFor(''), 'https://bahahaha.com/og.png');
+
+  const picture = (path) => phraseFromPicture(`https://bahahaha.com/og/${path}`);
+  for (const path of ['Your_Crypto+Pitch', '%E2%80%AEhctip', `${'a'.repeat(10000)}`, '100%-legit', '%3Cb%3E-%26-co']) {
+    assert.equal(picture(`${path}.png`), at(path), path);
+  }
+  assert.equal(picture('your-crypto-pitch.png?at=something-else'), 'your crypto pitch');
+  for (const path of ['---.png', '.png', 'your-crypto-pitch.jpg', 'your-crypto-pitch', '']) {
+    assert.equal(picture(path), '', path);
+  }
+  assert.equal(phraseFromPicture('https://bahahaha.com/at/your-crypto-pitch.png'), '');
 });
 
 test('hostile addresses are read quickly', () => {

@@ -1,6 +1,6 @@
 # bahahaha.com
 
-A joke reply link: one page with a big red laugh button, and `/at/<phrase>` addresses that change its headline and its preview card. Astro and Tailwind build static pages, and one Cloudflare Pages Function rewrites the HTML of `/at/*`. It stores nothing and calls no other service. `README.md` has the routes, the deploy path, and the privacy facts.
+A joke reply link: one page with a big red laugh button, and `/at/<phrase>` addresses that change its headline and its preview card. Astro and Tailwind build static pages. One Cloudflare Pages Function rewrites the HTML of `/at/*`, and another draws each link’s preview picture at `/og/<phrase>.png`. They store nothing and call no other service. `README.md` has the routes, the deploy path, and the privacy facts.
 
 ## Governing standard
 
@@ -20,7 +20,8 @@ Sections that come up most here: §1 (header, footer, and the exact credit line)
 
 - `src/features/phrase.js` is the one definition of a phrase: decoding, cleanup, length, and the link. The browser bundle and the Function both import it, so it must stay free of DOM and Worker APIs. If the two disagree, the card says one thing and the page another.
 - The Function finds what to rewrite by the tag names in `src/layouts/Base.astro` and by `h1#headline` in `src/pages/index.astro`. Rename one and the card quietly goes back to the plain line. `routes.spec.js` catches it.
-- `public/_headers` is the only written copy of the security headers. Pages applies that file to static files only, so the Function sends the same set from the generated `src/generated/site-headers.js`.
+- `public/_headers` is the only written copy of the security headers. Pages applies that file to static files only, so the Functions send the same set through `src/function-response.js`, from the generated `src/generated/site-headers.js`.
+- The picture is `src/og/backdrop.png.bin` (og.png with no words, from `npm run brand`) plus the line, laid out by `src/og/card.js` from the numbers in `scripts/render-brand.mjs`. Change the card in both. `test/og.test.js` checks that the picture of og.png’s own line matches og.png.
 
 ## Traps
 
@@ -31,3 +32,4 @@ Sections that come up most here: §1 (header, footer, and the exact credit line)
 - The emulator serves `/_routes.json` as a file. Production does not.
 - Phrases are never logged, so the Function’s error message leaves the phrase out. The Privacy Policy promises this.
 - `security.txt` has an `Expires` date. `routes.spec.js` fails when it passes.
+- A picture is cached as never changing, in Cloudflare and in the emulator’s `.wrangler/state`. After changing how it looks, delete `.wrangler/state` before testing, and expect old pictures to linger in Cloudflare’s cache unless it is purged.

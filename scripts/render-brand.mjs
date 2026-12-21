@@ -1,13 +1,15 @@
 // Draws every raster brand file from public/favicon.svg and the site's own font:
-// favicon.ico, the touch and app icons, and the 1200x630 og.png. Run it with
-// `npm run brand` after changing the mark, then look at the results.
+// favicon.ico, the touch and app icons, the 1200x630 og.png, and the same card with
+// no words on it, which the Pages Function draws each reply link's line onto
+// (src/og/card.js). Run it with `npm run brand` after changing the mark, then look
+// at the results.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const PUBLIC = new URL('../public/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, PUBLIC));
-const write = (name, data) => {
-  writeFileSync(new URL(name, PUBLIC), data);
+const write = (name, data, folder = PUBLIC) => {
+  writeFileSync(new URL(name, folder), data);
   console.log(`${name}  ${data.length} bytes`);
 };
 
@@ -75,23 +77,28 @@ for (const size of [192, 512]) {
 // Android may crop to a centered circle 80% of the width; the mark stays inside it.
 write('icon-512-maskable.png', await onPaper(512, 0.7));
 
-// Reply links use this picture too, so "this" has to suit any phrase.
-write(
-  'og.png',
-  await draw(
+// The preview card. src/og/card.js measures its line from these numbers, so change
+// both together.
+const card = (line) =>
+  draw(
     1200,
     630,
     `<div style="width:1200px;height:630px;position:relative;overflow:hidden;color:#111;
         font:800 120px/0.95 JBM;letter-spacing:-0.05em;border:14px solid #111;
         background:radial-gradient(circle at 12% 8%,rgb(255 255 255/.45),transparent 28%),linear-gradient(#ffe14a,#ffd21a)">
-      <div style="position:absolute;left:46px;top:68px">Someone is<br>laughing<br>at this.</div>
+      <div style="position:absolute;left:46px;top:68px">${line}</div>
       <div style="position:absolute;right:40px;top:40px;width:380px;height:380px;border:16px solid #111;
         border-radius:50%;background:#e10600;box-shadow:0 26px 0 #111;color:#fff8e7;
         display:grid;place-items:center;font-size:160px">HA</div>
       <div style="position:absolute;left:0;right:0;bottom:0;height:122px;padding-left:46px;background:#111;
         color:#ffe14a;font-size:72px;line-height:112px">bahahaha.com</div>
     </div>`,
-  ),
-);
+  );
+
+// Every page but a reply link uses this one, so "this" has to suit any page.
+write('og.png', await card('Someone is<br>laughing<br>at this.'));
+// A reply link's picture: the Function writes the line on this. Wrangler imports a
+// .bin file as bytes, and no other extension.
+write('backdrop.png.bin', await card(''), new URL('../src/og/', import.meta.url));
 
 await browser.close();

@@ -9,7 +9,7 @@ Built to the TGWAB Dev Standards **v7.0.4** (internal).
 ## Features
 
 - **A reply link for anything.** [bahahaha.com/at/your-crypto-pitch](https://bahahaha.com/at/your-crypto-pitch) says “Someone is laughing at your crypto pitch.”
-- **A preview card that is in on it.** Paste the link into a chat, and the card shows the same line.
+- **A preview card that is in on it.** Paste the link into a chat, and the card shows the same line, in its title and drawn into its picture. X shows a link’s picture and domain but no title, so there the picture carries the joke. A phrase with a character the site’s font cannot draw, such as an emoji, keeps the plain picture.
 - **Five laughs**, from Polite Corporate Chuckle to Full Supervillain Monologue Laugh. The browser synthesizes each one with the Web Audio API.
 - **A buzz to match** on phones that allow it. The Sound button turns both off.
 - **A link maker** that shows exactly what it will copy or share.
@@ -20,15 +20,18 @@ Built to the TGWAB Dev Standards **v7.0.4** (internal).
 | Path | What answers |
 | --- | --- |
 | `/` | The laugh page, static. `/?at=your+crypto+pitch` sets the headline in the browser. |
-| `/at/<phrase>` | One Pages Function, [`functions/at/[[path]].js`](functions/at/%5B%5Bpath%5D%5D.js). It fetches the static laugh page and writes the phrase into the title, the descriptions, the preview tags, and the headline. |
+| `/at/<phrase>` | A Pages Function, [`functions/at/[[path]].js`](functions/at/%5B%5Bpath%5D%5D.js). It fetches the static laugh page and writes the phrase into the title, the descriptions, the preview tags, and the headline, and points `og:image` and `twitter:image` at the link’s own picture. |
+| `/og/<phrase>.png` | A second Function, [`functions/og/[[path]].js`](functions/og/%5B%5Bpath%5D%5D.js). It draws the link’s line, as in “Someone is laughing at your crypto pitch.”, on the `og.png` card, 1200×630, with [resvg](https://github.com/linebender/resvg) and the site’s own font. |
 | `/docs/`, `/privacy/`, `/terms/` | Static pages. |
 | Anything else | A real 404. |
 
-Chat apps read a page’s HTML and run no JavaScript, so the phrase has to be in the HTML before it is served. `public/_routes.json` limits the Function to `/at/*`, and everything else is a static file.
+Chat apps read a page’s HTML and run no JavaScript, so the phrase has to be in the HTML before it is served. `public/_routes.json` limits the Functions to `/at/*` and `/og/*`, and everything else is a static file.
+
+The picture is drawn when it is first asked for, and stored nowhere of ours. It never changes, so it is sent as `Cache-Control: public, max-age=31536000, immutable`, and the Function keeps it in Cloudflare’s cache, which may drop it and have it drawn again. A long line shrinks and wraps to fit beside the button. When a picture cannot be drawn, the answer is `og.png`, cached for five minutes, never an error, because chat apps keep a failed picture as long as a good one. [`src/og/`](src/og/) has the layout and the rules.
 
 [`src/features/phrase.js`](src/features/phrase.js) decides what a phrase is. The Function and the browser both use it, so the card and the page always agree. It reads broken `%` escapes without failing, removes control characters and the marks that reverse text direction, and cuts long phrases at a word without splitting an emoji. A phrase reaches the page only as text, never as HTML.
 
-If the Function fails, the visitor still gets the static page, and the browser writes the headline.
+If the reply link’s Function fails, the visitor still gets the static page, and the browser writes the headline.
 
 Reply links answer with `X-Robots-Tag: noindex` and a canonical link to the home page, because anyone can write anything in one.
 
@@ -47,7 +50,7 @@ npm run build && npx playwright install chromium && npm run test:e2e
 
 The browser tests run against the built site on `wrangler pages dev`, so they cover the real headers, routes, and Function. They cannot reach the internet, and a stub answers for the analytics script.
 
-`npm run brand` redraws the icons and `og.png` from `public/favicon.svg`.
+`npm run brand` redraws the icons and `og.png` from `public/favicon.svg`, and the same card with no words on it, `src/og/backdrop.png.bin`, which the Function draws each link’s line on.
 
 ## Deploy
 
@@ -61,13 +64,14 @@ GitHub Actions deploys the site to the Cloudflare Pages project `bahahaha-com`. 
 
 The site has no accounts, sets no cookies, and takes no uploads. The laughs are made in the browser.
 
-The phrase in a reply link is part of the web address, so it is not private. Anyone with the link can read it, Cloudflare receives it, and so does our cookieless analytics (self-hosted Plausible). The Function reads the phrase to write the page, and does not store or log it. The theme you choose is saved in your browser’s local storage. The [Privacy Policy](https://bahahaha.com/privacy/) has the details.
+The phrase in a reply link is part of the web address, so it is not private. Anyone with the link can read it, Cloudflare receives it, and so does our cookieless analytics (self-hosted Plausible). The Functions read the phrase to write the page and draw its picture, and do not store or log it. Cloudflare’s cache may keep a drawn picture for up to a year. The theme you choose is saved in your browser’s local storage. The [Privacy Policy](https://bahahaha.com/privacy/) has the details.
 
 ## Credits
 
 | Component | Version | License | Used for |
 | --- | --- | --- | --- |
-| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) ExtraBold, from [@fontsource/jetbrains-mono](https://fontsource.org/fonts/jetbrains-mono) | 5.3.1 | OFL-1.1 | Headings and the button, self-hosted |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) ExtraBold, from [@fontsource/jetbrains-mono](https://fontsource.org/fonts/jetbrains-mono) | 5.3.1 | OFL-1.1 | Headings and the button, self-hosted, and the line in each preview picture |
+| [resvg-wasm](https://github.com/thx/resvg-js) | 2.6.2 | MPL-2.0 | Drawing the preview pictures, in the Function |
 | [Astro](https://astro.build/) | 7.5.2 | MIT | Building the pages |
 | [@astrojs/sitemap](https://docs.astro.build/en/guides/integrations-guide/sitemap/) | 3.7.8 | MIT | The sitemap |
 | [Tailwind CSS](https://tailwindcss.com/) | 4.3.5 | MIT | Styles |
@@ -90,6 +94,12 @@ Departures from the standards, each with its reason, its date, and whether it is
 
 ## License
 
-[MIT](LICENSE). The bundled font keeps its own license, [OFL-1.1](public/fonts/OFL.txt).
+[MIT](LICENSE). The bundled font keeps its own license, [OFL-1.1](public/fonts/OFL.txt). The Function’s copy of it, `src/og/JetBrainsMono-ExtraBold.ttf.bin`, is the two files in `public/fonts/` unpacked with wawoff2 2.0.1 and merged into one TrueType file with fontTools 4.69.1, because resvg cannot read woff2. Only the file’s timestamp changes when it is made again:
+
+```bash
+woff2_decompress.js JetBrainsMono-ExtraBold.latin.woff2 latin.ttf
+woff2_decompress.js JetBrainsMono-ExtraBold.latin-ext.woff2 latin-ext.ttf
+fonttools merge latin.ttf latin-ext.ttf --output-file=JetBrainsMono-ExtraBold.ttf.bin
+```
 
 © 2026 | Created with ❤️ by [Michal Ferber](https://michalferber.dev/), aka [TechGuyWithABeard](https://techguywithabeard.com/).

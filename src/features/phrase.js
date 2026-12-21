@@ -1,7 +1,8 @@
 // The phrase in a reply link: read it out of an address, tidy it, and build an
 // address back. This file runs in two places—the browser (reply-link.js) and the
-// Pages Function that writes the preview card (functions/at/[[path]].js)—so the
-// card and the page can never disagree. Keep it free of DOM and Worker APIs.
+// Pages Functions that write the preview card and draw its picture (functions/)—so
+// the card, the picture, and the page can never disagree. Keep it free of DOM and
+// Worker APIs.
 
 export const SITE_ORIGIN = 'https://bahahaha.com';
 
@@ -20,7 +21,7 @@ const NOT_IN_A_SLUG =
 const WORTH_A_LINK = /[\p{L}\p{N}\p{Extended_Pictographic}\p{Regional_Indicator}]/u;
 
 /** Whole characters, so a cut never lands inside an emoji. */
-function* characters(text) {
+export function* characters(text) {
   if (!Intl.Segmenter) return yield* text;
   const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
   for (const { segment } of segmenter.segment(text)) yield segment;
@@ -79,10 +80,24 @@ export function titleFor(phrase) {
   return `bahahaha.com — ${headlineFor(phrase)}`;
 }
 
+const slugOf = (phrase) => encodeURIComponent(phrase.replaceAll(' ', '-'));
+
 /** The address that shows this phrase: a slug, or a phrase from phraseFromUrl. */
 export function linkFor(phrase) {
   if (!phrase) return `${SITE_ORIGIN}/`;
-  return `${SITE_ORIGIN}/at/${encodeURIComponent(phrase.replaceAll(' ', '-'))}`;
+  return `${SITE_ORIGIN}/at/${slugOf(phrase)}`;
+}
+
+/** The address of the preview picture that shows this phrase. */
+export function pictureFor(phrase) {
+  if (!phrase) return `${SITE_ORIGIN}/og.png`;
+  return `${SITE_ORIGIN}/og/${slugOf(phrase)}.png`;
+}
+
+/** The phrase a picture's address names, read by the same rules as a reply link. */
+export function phraseFromPicture(href) {
+  const slug = new URL(href).pathname.match(/^\/og\/(.+)\.png$/)?.[1];
+  return slug ? phraseFromUrl(`${SITE_ORIGIN}/at/${slug}`) : '';
 }
 
 /** Turns typed text into the last part of a link, or '' when nothing usable is left. */

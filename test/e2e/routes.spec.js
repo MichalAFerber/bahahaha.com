@@ -4,6 +4,9 @@ import { request as requests } from '@playwright/test';
 import { test, expect } from './fixtures.js';
 
 const REPLY = '/at/your-crypto-pitch';
+const OG_PNG = 'https://bahahaha.com/og.png';
+const OG_ALT = 'A big red button that says HA, beside the words: Someone is laughing at this.';
+const pngSize = (png) => [png.readUInt32BE(16), png.readUInt32BE(20)].join('x');
 const decodeEntities = (text) =>
   text
     .replaceAll('&lt;', '<')
@@ -47,6 +50,82 @@ test('a reply link answers 200 with its phrase in the preview card', async ({ re
   const description = 'Press the big red button to hear how hard.';
   for (const name of ['description', 'og:description', 'twitter:description']) {
     expect(page.meta(name), name).toBe(description);
+  }
+});
+
+test('a reply link’s preview picture is drawn with its line', async ({ request }) => {
+  const links = {
+    [REPLY]: ['https://bahahaha.com/og/your-crypto-pitch.png', 'your crypto pitch.'],
+    '/at/Tom-%26-Jerry%27s-%22big%22-plan': [
+      "https://bahahaha.com/og/Tom-%26-Jerry's-%22big%22-plan.png",
+      'Tom & Jerry\'s "big" plan.',
+    ],
+    '/at/caf%C3%A9-cr%C3%A8me': ['https://bahahaha.com/og/caf%C3%A9-cr%C3%A8me.png', 'café crème.'],
+  };
+  for (const [path, [picture, line]] of Object.entries(links)) {
+    const page = await read(request, path);
+    expect(page.meta('og:image'), path).toBe(picture);
+    expect(page.meta('twitter:image'), path).toBe(picture);
+    expect(page.meta('og:image:alt'), path).toBe(
+      `A big red button that says HA, beside the words: Someone is laughing at ${line}`,
+    );
+    expect(page.meta('og:image:width'), path).toBe('1200');
+    expect(page.meta('og:image:height'), path).toBe('630');
+  }
+  // The font has no emoji, so that line keeps the plain picture.
+  for (const path of ['/at/to-the-moon-%F0%9F%9A%80', '/at', '/at/---']) {
+    const page = await read(request, path);
+    expect(page.meta('og:image'), path).toBe(OG_PNG);
+    expect(page.meta('twitter:image'), path).toBe(OG_PNG);
+    expect(page.meta('og:image:alt'), path).toBe(OG_ALT);
+  }
+});
+
+test('a preview picture is a 1200x630 PNG that never changes', async ({ request }) => {
+  const plain = await (await request.get('/og.png')).body();
+  const pictures = [
+    '/og/your-crypto-pitch.png',
+    '/og/us-congress.png',
+    "/og/Tom-%26-Jerry's-%22big%22-plan.png",
+    '/og/caf%C3%A9-cr%C3%A8me.png',
+    `/og/${'synergy-'.repeat(20)}.png`,
+  ];
+  for (const path of pictures) {
+    const response = await request.get(path);
+    const png = await response.body();
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()['content-type'], path).toBe('image/png');
+    expect(response.headers()['cache-control'], path).toBe('public, max-age=31536000, immutable');
+    expect(response.headers()['x-content-type-options'], path).toBe('nosniff');
+    expect(response.headers()['content-security-policy'], path).toBeTruthy();
+    expect(response.headers()['x-robots-tag'], path).toBe('noindex');
+    expect(pngSize(png), path).toBe('1200x630');
+    expect(png.equals(plain), path).toBe(false);
+    // Drawn again or kept, it is the same picture.
+    expect((await (await request.get(path)).body()).equals(png), path).toBe(true);
+  }
+});
+
+test('a picture that cannot be drawn is og.png, never an error', async ({ request }) => {
+  const plain = await (await request.get('/og.png')).body();
+  for (const path of ['/og/to-the-moon-%F0%9F%9A%80.png', '/og/---.png', '/og/your-crypto-pitch.jpg', '/og/']) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()['content-type'], path).toBe('image/png');
+    expect(response.headers()['cache-control'], path).toBe('public, max-age=300');
+    expect((await response.body()).equals(plain), path).toBe(true);
+  }
+});
+
+test('a preview picture answers GET and HEAD only', async ({ request }) => {
+  const head = await request.head('/og/your-crypto-pitch.png');
+  expect(head.status()).toBe(200);
+  expect(head.headers()['content-type']).toBe('image/png');
+  expect(await head.text()).toBe('');
+  for (const method of ['POST', 'PUT', 'DELETE']) {
+    const response = await request.fetch('/og/your-crypto-pitch.png', { method });
+    expect(response.status(), method).toBe(405);
+    expect(response.headers().allow, method).toBe('GET, HEAD');
   }
 });
 
@@ -166,11 +245,16 @@ test('every page has its own title, description, and canonical address', async (
     expect(page.status, path).toBe(200);
     expect(page.canonical, path).toBe(`https://bahahaha.com${path}`);
     expect(page.meta('og:url'), path).toBe(page.canonical);
-    expect(page.meta('og:image'), path).toBe('https://bahahaha.com/og.png');
+    expect(page.meta('og:image'), path).toBe(OG_PNG);
+    expect(page.meta('twitter:image'), path).toBe(OG_PNG);
+    expect(page.meta('og:image:alt'), path).toBe(OG_ALT);
     expect(page.meta('twitter:card'), path).toBe('summary_large_image');
     seen.add(page.title).add(page.meta('description'));
   }
   expect(seen.size).toBe(8);
+  const missing = await read(request, '/nope');
+  expect(missing.meta('og:image')).toBe(OG_PNG);
+  expect(missing.meta('twitter:image')).toBe(OG_PNG);
 });
 
 test('the footer credit is served exactly', async ({ request }) => {
@@ -239,4 +323,16 @@ test('a fault in the Function still serves the page', async ({ page }, { config 
 
   await page.goto(`${brokenSite}${REPLY}`);
   await expect(page.locator('#headline')).toHaveText('Someone is laughing at your crypto pitch.');
+});
+
+test('a fault in the Function still serves a picture', async ({ request }, { config }) => {
+  const broken = await requests.newContext({ baseURL: config.metadata.brokenSite });
+  const plain = await (await broken.get('/og.png')).body();
+  const served = await broken.get('/og/your-crypto-pitch.png');
+  expect(served.status()).toBe(200);
+  expect(served.headers()['content-type']).toBe('image/png');
+  expect(served.headers()['cache-control']).toBe('public, max-age=300');
+  expect((await served.body()).equals(plain), 'the Function drew nothing').toBe(true);
+  expect(plain.equals(await (await request.get('/og.png')).body())).toBe(true);
+  await broken.dispose();
 });

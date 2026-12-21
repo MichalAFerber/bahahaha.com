@@ -26,8 +26,10 @@ const issues = 'https://github.com/TGWAB/bahahaha.com/issues';
       </li>
       <li>
         <strong>Cloudflare</strong>, which hosts the site. A small program there reads the phrase to
-        write the headline and the preview card. It does not store or log the phrase. Cloudflare also
-        handles ordinary request data, such as your IP address, to deliver any page.
+        write the headline and the preview card, and to draw the card’s picture. It does not log the
+        phrase or store it, but Cloudflare’s cache may keep a link’s picture for up to a year so that
+        it is not drawn again. Cloudflare also handles ordinary request data, such as your IP address,
+        to deliver any page.
       </li>
       <li>
         <strong>Our page counter</strong>, which records the address of each page that is opened,
@@ -67,6 +69,6 @@ const issues = 'https://github.com/TGWAB/bahahaha.com/issues';
       Ask on <a href={issues} target="_blank" rel="noopener">GitHub Issues</a>, which is public. If
       any of this changes, this page changes with it.
     </p>
-    <p>Last updated December 20, 2026.</p>
+    <p>Last updated December 21, 2026.</p>
   </article>
 </Base>

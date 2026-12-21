@@ -4,10 +4,12 @@
   ],
   "covers": [
     "functions/at/[[path]].js",
+    "functions/og/[[path]].js",
+    "src/og/card.js",
     "src/features/reply-link.js",
     "src/features/phrase.js",
     "src/features/laugh.js",
     "src/layouts/Base.astro"
   ],
-  "why": "the Function and reply-link.js write a phrase that anyone can choose into the page, and Base.astro writes the JSON-LD"
+  "why": "the Functions, card.js, and reply-link.js write a phrase that anyone can choose into the page or the picture, and Base.astro writes the JSON-LD"
 }
