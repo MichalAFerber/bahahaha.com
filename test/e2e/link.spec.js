@@ -1,5 +1,6 @@
 // The headline a link shows, and the form that makes links.
-import { test, expect, recorded } from './fixtures.js';
+import { test, expect, recorded, played } from './fixtures.js';
+import { CLIPS, SETS } from '../../src/features/laugh-clips.js';
 
 const HOME = 'https://bahahaha.com/';
 const PITCH = `${HOME}at/your-crypto-pitch`;
@@ -95,4 +96,86 @@ test('without a clipboard, the visitor is told to copy by hand', async ({ page }
     'Copy failed. Select the link and copy it manually.',
   );
   await expect(page.locator('#copy-link')).toHaveText('Copy Link');
+});
+
+test('the laugh picker lists the escalation, then every laugh by set', async ({ page }) => {
+  await page.goto('/');
+  const picker = page.getByLabel('Which laugh?');
+  await expect(picker).toHaveValue('');
+  const groups = await picker.evaluate((select) => ({
+    first: [select.options[0].value, select.options[0].textContent],
+    sets: [...select.querySelectorAll('optgroup')].map((group) => ({
+      label: group.label,
+      options: [...group.querySelectorAll('option')].map((option) => [option.value, option.textContent]),
+    })),
+  }));
+  expect(groups.first).toEqual(['', 'Escalating: tiers 1 to 5']);
+  expect(groups.sets).toEqual(
+    SETS.map((set) => ({
+      label: `Set ${set.letter}: ${set.name}`,
+      options: CLIPS.filter((clip) => clip.set === set.id).map((clip) => [String(clip.n), clip.name]),
+    })),
+  );
+});
+
+test('a pick plays at once, and stays silent with Sound off', async ({ page }) => {
+  await page.goto('/');
+  const picker = page.locator('#laugh-pick');
+  await picker.selectOption('14');
+  expect(await played(page, 1)).toEqual(['/sounds/sad-trombone.mp3']);
+  await picker.selectOption('');
+  expect(await played(page, 2)).toEqual(['/sounds/sad-trombone.mp3', '/sounds/audience-titter.mp3']);
+  await picker.selectOption('3');
+  expect((await played(page, 3))[2]).toBe('/sounds/hearty-laugh.mp3');
+
+  await page.locator('#mute-toggle').click();
+  await picker.selectOption('12');
+  await expect(page.locator('#preview-url')).toHaveText(`${HOME}12/at/`);
+  await page.waitForTimeout(800);
+  expect((await recorded(page)).played).toHaveLength(3);
+});
+
+test('a picked laugh puts its number in the shown, copied, and shared link', async ({ page, context }) => {
+  await page.goto('/');
+  const picker = page.locator('#laugh-pick');
+  await picker.selectOption('14');
+  await expect(page.locator('#preview-url')).toHaveText(`${HOME}14/at/`);
+  expect(await copied(page, context)).toBe(`${HOME}14/at/`);
+
+  await page.locator('#laugh-target').fill('his sourdough');
+  await expect(page.locator('#preview-url')).toHaveText(`${HOME}14/at/his-sourdough`);
+  expect(await copied(page, context)).toBe(`${HOME}14/at/his-sourdough`);
+  await page.locator('#share-link').click();
+
+  await picker.selectOption('');
+  await expect(page.locator('#preview-url')).toHaveText(`${HOME}at/his-sourdough`);
+  await page.locator('#share-link').click();
+  expect((await recorded(page)).shares).toEqual([
+    { title: 'bahahaha.com', text: 'Someone is laughing at his sourdough.', url: `${HOME}14/at/his-sourdough` },
+    { title: 'bahahaha.com', text: 'Someone is laughing at his sourdough.', url: `${HOME}at/his-sourdough` },
+  ]);
+});
+
+test('on a link with a number, the picker starts on its laugh', async ({ page, context }) => {
+  const pages = {
+    '/14/at/your-crypto-pitch': ['14', `${HOME}14/at/your-crypto-pitch`],
+    '/14/at/': ['14', `${HOME}14/at/`],
+    '/16/at/your-crypto-pitch': ['', PITCH],
+    '/abc/at/your-crypto-pitch': ['', PITCH],
+    '/at/your-crypto-pitch': ['', PITCH],
+  };
+  for (const [path, [value, link]] of Object.entries(pages)) {
+    await page.goto(path);
+    await expect(page.locator('#laugh-pick'), path).toHaveValue(value);
+    await expect(page.locator('#preview-url'), path).toHaveText(link);
+    expect(await copied(page, context), path).toBe(link);
+  }
+  // The link it makes plays what it says.
+  await page.goto('/14/at/your-crypto-pitch');
+  await page.locator('#laugh-pick').selectOption('12');
+  const link = new URL(await page.locator('#preview-url').innerText());
+  expect(link.pathname).toBe('/12/at/your-crypto-pitch');
+  await page.goto(link.pathname);
+  await page.locator('#laugh-button').click();
+  expect(await played(page, 1)).toEqual(['/sounds/rimshot.mp3']);
 });

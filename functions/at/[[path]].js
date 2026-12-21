@@ -4,10 +4,21 @@
 // The card's picture points at functions/og/[[path]].js, which draws the same line,
 // because X shows the picture and not the title.
 //
+// functions/[n]/at/[[path]].js serves /<n>/at/<phrase> with this same code. The
+// number only picks the laugh, so such a link gets the same card as /at/<phrase>, and
+// only og:url keeps the number, when it is the number of a laugh.
+//
 // It only edits the static home page. If that edit fails, the visitor still gets
 // the page, and the browser code writes the headline from the same phrase module.
 // Phrases are never stored or logged.
-import { headlineFor, linkFor, phraseFromUrl, pictureFor, titleFor } from '../../src/features/phrase.js';
+import {
+  clipFromUrl,
+  headlineFor,
+  linkFor,
+  phraseFromUrl,
+  pictureFor,
+  titleFor,
+} from '../../src/features/phrase.js';
 import { finish } from '../../src/function-response.js';
 import { altFor } from '../../src/og/card.js';
 import { canDraw } from '../../src/og/worker.js';
@@ -22,14 +33,17 @@ const text = (value) => ({
   element: (element) => element.setInnerContent(value),
 });
 
-function writePhrase(page, phrase) {
+function writeLink(page, phrase, clip) {
+  const rewriter = new HTMLRewriter().on('meta[property="og:url"]', content(linkFor(phrase, clip)));
+  // With no phrase, the page keeps its own lines, as plain /at/ does.
+  if (!phrase) return rewriter.transform(page);
+
   const headline = headlineFor(phrase);
-  const rewriter = new HTMLRewriter()
+  rewriter
     .on('head > title', text(titleFor(phrase)))
     .on('meta[name="description"]', content(REPLY_DESCRIPTION))
     .on('meta[property="og:title"]', content(headline))
     .on('meta[property="og:description"]', content(REPLY_DESCRIPTION))
-    .on('meta[property="og:url"]', content(linkFor(phrase)))
     .on('meta[name="twitter:title"]', content(headline))
     .on('meta[name="twitter:description"]', content(REPLY_DESCRIPTION))
     .on('h1#headline', text(headline));
@@ -53,7 +67,8 @@ export async function onRequest({ request, env }) {
   let reply = page;
   try {
     const phrase = phraseFromUrl(request.url);
-    if (phrase) reply = writePhrase(page, phrase);
+    const clip = clipFromUrl(request.url);
+    if (phrase || clip) reply = writeLink(page, phrase, clip);
   } catch {
     console.error('Reply link: could not write the phrase, so the static page was served.');
   }

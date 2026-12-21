@@ -1,7 +1,7 @@
 // The page itself: policy, layout, size of targets, contrast, and themes.
 import { test, expect, ANALYTICS } from './fixtures.js';
 
-const PATHS = ['/', '/at/your-crypto-pitch', '/docs/', '/privacy/', '/terms/', '/nope'];
+const PATHS = ['/', '/at/your-crypto-pitch', '/14/at/your-crypto-pitch', '/docs/', '/privacy/', '/terms/', '/nope'];
 const THEMES = ['light', 'dark'];
 
 test('nothing breaks the policy, and only analytics is asked for outside', async ({
@@ -55,7 +55,7 @@ test('every control is at least 44 by 44', async ({ page }) => {
       await page.locator('.skip-link').focus();
       // Links inside a sentence are exempt (WCAG 2.5.8).
       const small = await page.evaluate(() =>
-        [...document.querySelectorAll('a, button, input')]
+        [...document.querySelectorAll('a, button, input, select')]
           .filter((element) => element.checkVisibility())
           .filter((element) => !element.matches('.prose :is(p, li) a:not(.action)'))
           .map((element) => {

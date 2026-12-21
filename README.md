@@ -10,9 +10,9 @@ Built to the TGWAB Dev Standards **v7.0.4** (internal).
 
 - **A reply link for anything.** [bahahaha.com/at/your-crypto-pitch](https://bahahaha.com/at/your-crypto-pitch) says “Someone is laughing at your crypto pitch.”
 - **A preview card that is in on it.** Paste the link into a chat, and the card shows the same line, in its title and drawn into its picture. X shows a link’s picture and domain but no title, so there the picture carries the joke. A phrase with a character the site’s font cannot draw, such as an emoji, keeps the plain picture.
-- **Five laughs**, from Polite Corporate Chuckle to Full Supervillain Monologue Laugh. The browser synthesizes each one with the Web Audio API.
+- **Fifteen recorded laughs.** The button climbs five tiers of a studio audience, from Polite Studio Titter to Entire Studio Audience Loses It. A link with a laugh’s number plays that one laugh on every press: [bahahaha.com/14/at/your-crypto-pitch](https://bahahaha.com/14/at/your-crypto-pitch) is a sad trombone. The [docs](https://bahahaha.com/docs/#by-hand) list the numbers and teach the format, for links typed by hand.
 - **A buzz to match** on phones that allow it. The Sound button turns both off.
-- **A link maker** that shows exactly what it will copy or share.
+- **A link maker** that shows exactly what it will copy or share, with a picker that plays each laugh.
 - **Light and dark themes.** The page follows the system until you choose. It also respects reduced motion.
 
 ## How it works
@@ -21,11 +21,15 @@ Built to the TGWAB Dev Standards **v7.0.4** (internal).
 | --- | --- |
 | `/` | The laugh page, static. `/?at=your+crypto+pitch` sets the headline in the browser. |
 | `/at/<phrase>` | A Pages Function, [`functions/at/[[path]].js`](functions/at/%5B%5Bpath%5D%5D.js). It fetches the static laugh page and writes the phrase into the title, the descriptions, the preview tags, and the headline, and points `og:image` and `twitter:image` at the link’s own picture. |
+| `/<n>/at/<phrase>` | The same Function, through [`functions/[n]/at/[[path]].js`](functions/%5Bn%5D/at/%5B%5Bpath%5D%5D.js). The page plays laugh `n` on every press. The number only picks the laugh, so the page and its card are those of `/at/<phrase>`, except that `og:url` keeps the number. A number that is not a laugh’s, such as `0`, `16`, or `abc`, gets the plain page, and an `og:url` without it. With no phrase, the link is `/<n>/at/`. |
 | `/og/<phrase>.png` | A second Function, [`functions/og/[[path]].js`](functions/og/%5B%5Bpath%5D%5D.js). It draws the link’s line, as in “Someone is laughing at your crypto pitch.”, on the `og.png` card, 1200×630, with [resvg](https://github.com/linebender/resvg) and the site’s own font. |
 | `/docs/`, `/privacy/`, `/terms/` | Static pages. |
+| `/sounds/<name>.mp3` | The 15 laughs, static. [`laugh-clips.js`](src/features/laugh-clips.js) gives each one its permanent number. |
 | Anything else | A real 404. |
 
-Chat apps read a page’s HTML and run no JavaScript, so the phrase has to be in the HTML before it is served. `public/_routes.json` limits the Functions to `/at/*` and `/og/*`, and everything else is a static file.
+Chat apps read a page’s HTML and run no JavaScript, so the phrase has to be in the HTML before it is served. `public/_routes.json` limits the Functions to `/at/*`, `/*/at/*`, and `/og/*`, and everything else is a static file. A `*` there matches any number of path segments, so `/a/b/at/x` reaches the Functions too, and gets the 404 page because no Function file matches it. For the same reason a bare `/<n>/` cannot be routed without sending every page, `/docs/` included, through a Function, so a laugh with no phrase is `/<n>/at/`.
+
+The laughs are recordings in [`public/sounds/`](public/sounds/), played with the Web Audio API. A page fetches the first laugh it will play once it is idle, fetches each other laugh only when it could play next, and decodes a laugh on the press that plays it. [`src/features/phrase.js`](src/features/phrase.js) reads the number out of a link for both the Function and the browser.
 
 The picture is drawn when it is first asked for, and stored nowhere of ours. It never changes, so it is sent as `Cache-Control: public, max-age=31536000, immutable`, and the Function keeps it in Cloudflare’s cache, which may drop it and have it drawn again. A long line shrinks and wraps to fit beside the button. When a picture cannot be drawn, the answer is `og.png`, cached for five minutes, never an error, because chat apps keep a failed picture as long as a good one. [`src/og/`](src/og/) has the layout and the rules.
 
@@ -44,7 +48,7 @@ npm ci
 npm run dev       # the pages, without the Function
 npm run preview   # builds, then runs the site and the Function on the Pages emulator
 npm run lint
-npm test          # the phrase rules and the lint rule
+npm test          # the phrase rules, the sound files and their licenses, and the lint rule
 npm run build && npx playwright install chromium && npm run test:e2e
 ```
 
@@ -62,7 +66,7 @@ GitHub Actions deploys the site to the Cloudflare Pages project `bahahaha-com`. 
 
 ## Privacy
 
-The site has no accounts, sets no cookies, and takes no uploads. The laughs are made in the browser.
+The site has no accounts, sets no cookies, and takes no uploads. The laughs are recordings served from this site.
 
 The phrase in a reply link is part of the web address, so it is not private. Anyone with the link can read it, Cloudflare receives it, and so does our cookieless analytics (self-hosted Plausible). The Functions read the phrase to write the page and draw its picture, and do not store or log it. Cloudflare’s cache may keep a drawn picture for up to a year. The theme you choose is saved in your browser’s local storage. The [Privacy Policy](https://bahahaha.com/privacy/) has the details.
 
@@ -80,6 +84,7 @@ The phrase in a reply link is part of the web address, so it is not private. Any
 | [ESLint](https://eslint.org/) | 10.17.0 | MIT | Linting |
 | [GitHub mark](https://github.com/logos) | — | GitHub’s logo terms | The link to this repository |
 | [Plausible](https://plausible.io/) | hosted | AGPL-3.0 | Page counts, on our own server |
+| 14 recordings by 13 authors on [Freesound](https://freesound.org/) | — | CC0 1.0 | The 15 laughs, cut and leveled for this site. [`public/sounds/LICENSES.md`](public/sounds/LICENSES.md) names each source, its author, and the cut. |
 
 The laughing button, the icons, and the preview picture were drawn for this site by Claude.
 

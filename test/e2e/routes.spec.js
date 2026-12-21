@@ -53,6 +53,79 @@ test('a reply link answers 200 with its phrase in the preview card', async ({ re
   }
 });
 
+// Everything a card, a search engine, or a reader sees, except og:url.
+const CARD = [
+  'description',
+  'og:title',
+  'og:description',
+  'og:image',
+  'og:image:alt',
+  'og:image:width',
+  'og:image:height',
+  'twitter:title',
+  'twitter:description',
+  'twitter:image',
+];
+const card = (page) => ({
+  status: page.status,
+  title: page.title,
+  h1: page.h1,
+  canonical: page.canonical,
+  robots: page.headers['x-robots-tag'],
+  ...Object.fromEntries(CARD.map((name) => [name, page.meta(name)])),
+});
+
+test('a link with a number gets the same card as the link without it', async ({ request }) => {
+  const phrases = ['your-crypto-pitch', 'Tom-%26-Jerry%27s-%22big%22-plan', 'to-the-moon-%F0%9F%9A%80'];
+  for (const phrase of phrases) {
+    const plain = await read(request, `/at/${phrase}`);
+    expect(plain.meta('og:url'), phrase).toMatch(/^https:\/\/bahahaha\.com\/at\/./);
+    for (const n of [1, 6, 14, 15]) {
+      const path = `/${n}/at/${phrase}`;
+      const numbered = await read(request, path);
+      expect(card(numbered), path).toEqual(card(plain));
+      const own = plain.meta('og:url').replace('https://bahahaha.com/at/', `https://bahahaha.com/${n}/at/`);
+      expect(numbered.meta('og:url'), path).toBe(own);
+    }
+  }
+  const plain = card(await read(request, REPLY));
+  expect(plain.robots).toBe('noindex');
+  expect(plain.canonical).toBe('https://bahahaha.com/');
+  expect(plain.h1).toBe('Someone is laughing at your crypto pitch.');
+});
+
+test('a link with a number and no phrase is the plain page, with its number', async ({ request }) => {
+  const plain = await read(request, '/at/');
+  for (const path of ['/14/at/', '/14/at', '/14/at/---']) {
+    const numbered = await read(request, path);
+    expect(card(numbered), path).toEqual(card(plain));
+    expect(numbered.h1, path).toBe('Someone is laughing at this.');
+    expect(numbered.meta('og:url'), path).toBe('https://bahahaha.com/14/at/');
+  }
+});
+
+test('a bad number is the plain link, never an error', async ({ request, baseURL }) => {
+  const plain = await read(request, REPLY);
+  // Addresses go out exactly as written. The request fixture would repair some.
+  const raw = async (path) => {
+    const response = await fetch(`${baseURL}${path}`);
+    const html = await response.text();
+    return { status: response.status, ogUrl: html.match(/property="og:url" content="([^"]*)"/)?.[1] };
+  };
+  for (const n of ['0', '00', '16', '99', '-3', '1.5', '1e1', 'abc', '%36', '99999999999999999999']) {
+    const path = `/${n}/at/your-crypto-pitch`;
+    const page = await read(request, path);
+    expect(card(page), path).toEqual(card(plain));
+    expect(page.meta('og:url'), path).toBe('https://bahahaha.com/at/your-crypto-pitch');
+    expect(await raw(path), path).toEqual({ status: 200, ogUrl: 'https://bahahaha.com/at/your-crypto-pitch' });
+  }
+  for (const path of ['/16/at/', '/0/at']) {
+    const page = await read(request, path);
+    expect(page.status, path).toBe(200);
+    expect(page.meta('og:url'), path).toBe('https://bahahaha.com/');
+  }
+});
+
 test('a reply link’s preview picture is drawn with its line', async ({ request }) => {
   const links = {
     [REPLY]: ['https://bahahaha.com/og/your-crypto-pitch.png', 'your crypto pitch.'],
@@ -157,7 +230,7 @@ test('a reply link sends the same headers as the home page', async ({ request })
   );
   expect(home).not.toHaveProperty('access-control-allow-origin');
   expect(home['content-security-policy']).not.toContain('unsafe-eval');
-  for (const path of [REPLY, '/at', '/at/', '/at/%3Cscript%3E']) {
+  for (const path of [REPLY, '/at', '/at/', '/at/%3Cscript%3E', '/14/at/your-crypto-pitch', '/16/at/x', '/14/at/']) {
     const reply = await read(request, path);
     expect(comparable(reply), path).toEqual(home);
     // The home page's tag would mark every phrase as the same page.
@@ -216,20 +289,23 @@ test('long and malformed links get a tidy headline, never an error', async ({ ba
 });
 
 test('a reply link answers GET and HEAD only', async ({ request }) => {
-  const head = await request.head(REPLY);
-  expect(head.status()).toBe(200);
-  expect(head.headers()['x-robots-tag']).toBe('noindex');
-  expect(await head.text()).toBe('');
-  for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) {
-    const response = await request.fetch(REPLY, { method });
-    expect(response.status(), method).toBe(405);
-    expect(response.headers().allow, method).toBe('GET, HEAD');
-    expect(response.headers()['content-security-policy'], method).toBeTruthy();
+  for (const link of [REPLY, '/14/at/your-crypto-pitch']) {
+    const head = await request.head(link);
+    expect(head.status(), link).toBe(200);
+    expect(head.headers()['x-robots-tag'], link).toBe('noindex');
+    expect(await head.text(), link).toBe('');
+    for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) {
+      const response = await request.fetch(link, { method });
+      expect(response.status(), `${method} ${link}`).toBe(405);
+      expect(response.headers().allow, `${method} ${link}`).toBe('GET, HEAD');
+      expect(response.headers()['content-security-policy'], `${method} ${link}`).toBeTruthy();
+    }
   }
 });
 
 test('unknown addresses are a real 404', async ({ request }) => {
-  for (const path of ['/nope', '/nope/deeper', '/atlas', '/README.md', '/package.json']) {
+  // A number alone is no link: a laugh with no phrase is /<n>/at/ (docs.astro).
+  for (const path of ['/nope', '/nope/deeper', '/atlas', '/README.md', '/package.json', '/14', '/14/', '/a/b/at/x']) {
     const page = await read(request, path);
     expect(page.status, path).toBe(404);
     expect(page.h1, path).toBe('Nobody is laughing at this.');

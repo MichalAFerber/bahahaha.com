@@ -1,13 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
+import { CLIPS, SETS } from '../features/laugh-clips.js';
+import { TIERS } from '../features/laugh.js';
 
 const repo = 'https://github.com/TGWAB/bahahaha.com';
 const source = `${repo}/blob/main/src/features`;
+const licenses = `${repo}/blob/main/public/sounds/LICENSES.md`;
 ---
 
 <Base
   title="Docs — bahahaha.com"
-  description="How reply links work, the five laughs, sound and haptics, and the limits of a site with one joke."
+  description="How reply links work, the five laughs and the fifteen numbered ones, writing a link by hand, sound and haptics, and the limits of a site with one joke."
 >
   <article class="prose">
     <h1>How to laugh at something.</h1>
@@ -28,9 +31,14 @@ const source = `${repo}/blob/main/src/features`;
     <p>
       You don’t have to write the address by hand. Type the phrase under <a
         href="/#pass-the-laugh-along">Pass the laugh along</a
-      > and the link appears as you type. <strong>Copy Link</strong> copies exactly what the box shows.
-      <strong>Share</strong> appears if your browser can share, and it sends the same link with the line
-      it will show. If you leave the box empty, you get a link to the page you are on.
+      > and the link appears as you type. Pick a laugh under <strong>Which laugh?</strong> to hear it,
+      and the link plays that one laugh instead of climbing the tiers. <strong>Copy Link</strong> copies
+      exactly what the box shows. <strong>Share</strong> appears if your browser can share, and it sends
+      the same link with the line it will show. If you leave the box empty, you get a link to the page
+      you are on.
+    </p>
+    <p>
+      To choose the laugh in a link you type yourself, see <a href="#by-hand">Make a link by hand</a>.
     </p>
     <p>
       <code>https://bahahaha.com/?at=your+crypto+pitch</code> also works on the page, but its preview card
@@ -38,45 +46,155 @@ const source = `${repo}/blob/main/src/features`;
     </p>
 
     <h2 id="tiers">The five laughs</h2>
-    <p>Each press goes one tier further. The fifth repeats until you stop or reload the page.</p>
+    <p>
+      Each press goes one tier further. The fifth repeats until you stop or reload the page. The tiers
+      are the laugh track, laughs 6 to 10 in the table below.
+    </p>
     <table>
       <thead>
         <tr><th scope="col">Tier</th><th scope="col">Laugh</th><th scope="col">Button</th></tr>
       </thead>
       <tbody>
-        <tr><td>1</td><td>Polite Corporate Chuckle</td><td>heh</td></tr>
-        <tr><td>2</td><td>Genuine Snort</td><td>HA</td></tr>
-        <tr><td>3</td><td>Sitcom Studio Laugh</td><td>HAHA</td></tr>
-        <tr><td>4</td><td>Unhinged Cackle</td><td>AHAHA</td></tr>
-        <tr><td>5</td><td>Full Supervillain Monologue Laugh</td><td>MWA</td></tr>
+        {
+          TIERS.map((tier, i) => (
+            <tr>
+              <td>{i + 1}</td>
+              <td>{tier.name}</td>
+              <td>{tier.label}</td>
+            </tr>
+          ))
+        }
       </tbody>
     </table>
 
+    <h2 id="by-hand">Make a link by hand</h2>
+    <p>A reply link comes in two forms:</p>
+    <ul>
+      <li>
+        <code>https://bahahaha.com/at/&lt;phrase&gt;</code> climbs the five tiers, one per press.
+      </li>
+      <li>
+        <code>https://bahahaha.com/&lt;number&gt;/at/&lt;phrase&gt;</code> plays one laugh, the one
+        with that number, on every press.
+      </li>
+    </ul>
+    <p>
+      The number changes only the laugh. The page, its preview card, and its picture are the same as
+      the link without it. With no phrase, a link ends in <code>/at/</code>, as
+      <code>https://bahahaha.com/14/at/</code> does, and the page says “Someone is laughing at this.”
+    </p>
+
+    <table id="laugh-numbers">
+      <thead>
+        <tr><th scope="col">Number</th><th scope="col">Laugh</th><th scope="col">Hear it</th></tr>
+      </thead>
+      {
+        SETS.map((set) => (
+          <tbody>
+            <tr>
+              <th colspan="3" scope="rowgroup">Set {set.letter}: {set.name}</th>
+            </tr>
+            {CLIPS.filter((clip) => clip.set === set.id).map((clip) => (
+              <tr>
+                <td>{clip.n}</td>
+                <td>{clip.name}</td>
+                <td>
+                  <button class="play" type="button" data-clip={clip.n} aria-label={`Play ${clip.n}, ${clip.name}`}>
+                    Play
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        ))
+      }
+    </table>
+
+    <h3>The phrase</h3>
+    <ul>
+      <li>
+        Hyphens, underscores, plus signs, and <code>%20</code> become spaces, and a run of them becomes
+        one space. Write <code>co-worker</code> and it arrives as “co worker.” A real space usually ends
+        the link in a chat app, so use hyphens.
+      </li>
+      <li>
+        Capitals stay as you write them. <code>Your-Q3-Roadmap</code> shows “Your Q3 Roadmap.”
+      </li>
+      <li>
+        Letters in any language, numbers, punctuation, symbols, and emoji show as written. So do
+        slashes: <code>and/or</code> shows “and/or.”
+      </li>
+      <li>
+        <code>&lt;</code> and <code>&gt;</code> are removed, and so are invisible characters, such as
+        control characters and the marks that reverse text direction.
+      </li>
+      <li>
+        A <code>?</code> or a <code>#</code> ends the phrase, because the browser reads what follows as
+        something else. Write <code>%3F</code> for a question mark and <code>%23</code> for a number sign.
+      </li>
+      <li>
+        A <code>%</code> code that makes a character is read as that character, as <code>%26</code> is
+        “&amp;” and <code>%2B</code> is “+.” One that makes a broken character is dropped. A
+        <code>%</code> without two hex digits after it stays a percent sign.
+      </li>
+      <li>
+        The headline shows up to 88 characters of the phrase. A longer phrase is cut at the last space
+        before that, when it has one, and ends in an ellipsis.
+      </li>
+      <li>
+        The headline ends in a period unless the phrase already ends in a period, a question mark, an
+        exclamation point, or an ellipsis.
+      </li>
+      <li>A phrase with nothing left to read shows “Someone is laughing at this.”</li>
+      <li>
+        The link maker is stricter than a link you type. It writes in lowercase, drops apostrophes
+        (<code>'</code> and <code>’</code>) and straight quotation marks (<code>"</code>), and turns
+        every other character that is not a letter, a number, or an emoji into a hyphen. It keeps at most 80 characters, ending at a whole word when it can, and some emoji
+        count as more than one.
+      </li>
+    </ul>
+
+    <h3>Ready to paste</h3>
+    <ul>
+      <li><code>https://bahahaha.com/14/at/your-crypto-pitch</code>: a sad trombone, every time.</li>
+      <li><code>https://bahahaha.com/12/at/that-pun</code>: a rimshot.</li>
+      <li><code>https://bahahaha.com/at/the-Q3-roadmap</code>: all five tiers, one press at a time.</li>
+    </ul>
+
+    <h3>A bad number</h3>
+    <p>
+      A number that is not in the table, such as <code>0</code>, <code>16</code>, <code>-3</code>, or
+      <code>1.5</code>, is never an error, and neither is a typo. The page still shows your phrase, and
+      the button climbs the five tiers as usual.
+    </p>
+
     <h2 id="sound">Sound and haptics</h2>
     <p>
-      Your browser makes every laugh from scratch when you press the button, so there are no
-      recordings to download. Phones that allow it also buzz along. The <strong>Sound</strong> button
-      at the top turns both off, and it starts on again at your next visit.
+      The laughs are recordings, served from this site. The laugh page downloads its first laugh once
+      it has loaded, and each of the others only when it could play next. Phones that allow it also buzz
+      along. The <strong>Sound</strong> button at the top turns both off, and it starts on again at
+      your next visit.
     </p>
     <p>
       On an iPhone, the silent switch can mute the laughs too, and Safari does not support the buzz.
+    </p>
+    <p>
+      The laughs are CC0 recordings from <a href="https://freesound.org/" target="_blank" rel="noopener"
+        >Freesound</a
+      >; <a href={licenses} target="_blank" rel="noopener">LICENSES.md</a> lists each one.
     </p>
 
     <h2 id="limits">Limits</h2>
     <ul>
       <li>
-        The link maker keeps letters, numbers, and emoji. It turns everything else into hyphens, and
-        it writes in lowercase.
-      </li>
-      <li>It keeps the first 80 characters or so and stops at the end of a word.</li>
-      <li>
-        A headline shows up to 88 characters. A longer address is cut at a word, with an ellipsis.
-      </li>
-      <li>Hyphens and underscores always become spaces, so “co-worker” arrives as “co worker.”</li>
-      <li>
         The phrase is part of the address, so anyone with the link can read it and change it. The <a
           href="/privacy/">Privacy Policy</a
         > says who else can see it.
+      </li>
+      <li>
+        The rules for what a phrase keeps and how long it can be are under <a href="#by-hand"
+          >Make a link by hand</a
+        >.
       </li>
     </ul>
 
@@ -102,3 +220,9 @@ const source = `${repo}/blob/main/src/features`;
     </p>
   </article>
 </Base>
+
+<script>
+  import { initClipButtons } from '../features/laugh.js';
+
+  initClipButtons();
+</script>

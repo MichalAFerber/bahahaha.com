@@ -3,6 +3,7 @@
 // it with the phrase written into the head and the h1.
 import Base from '../layouts/Base.astro';
 import { SITE_ORIGIN, headlineFor, linkFor, titleFor } from '../features/phrase.js';
+import { CLIPS, SETS } from '../features/laugh-clips.js';
 
 const source = 'https://github.com/TGWAB/bahahaha.com/blob/main/src/features';
 const description =
@@ -61,6 +62,19 @@ const description =
       spellcheck="false"
       placeholder="your crypto pitch"
     />
+    <label class="card-label" for="laugh-pick">Which laugh?</label>
+    <select class="card-field" id="laugh-pick" autocomplete="off">
+      <option value="">Escalating: tiers 1 to 5</option>
+      {
+        SETS.map((set) => (
+          <optgroup label={`Set ${set.letter}: ${set.name}`}>
+            {CLIPS.filter((clip) => clip.set === set.id).map((clip) => (
+              <option value={clip.n}>{clip.name}</option>
+            ))}
+          </optgroup>
+        ))
+      }
+    </select>
     <p class="card-label">Reply link</p>
     <p class="card-link" id="preview-url">{linkFor('')}</p>
     <div class="flex flex-wrap gap-2.5">

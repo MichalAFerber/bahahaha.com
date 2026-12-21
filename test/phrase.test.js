@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  clipFromUrl,
   headlineFor,
   linkFor,
   phraseFromPicture,
@@ -93,6 +94,57 @@ test('the address of a phrase shows that phrase', () => {
   const long = at('very-'.repeat(2000));
   assert.equal(phraseFromUrl(linkFor(long)), long);
   assert.equal(linkFor(''), 'https://bahahaha.com/');
+});
+
+test('a link with a number names that laugh, and the same phrase', () => {
+  const site = 'https://bahahaha.com';
+  for (let n = 1; n <= 15; n += 1) {
+    assert.equal(clipFromUrl(`${site}/${n}/at/your-crypto-pitch`), n, `${n}`);
+    assert.equal(phraseFromUrl(`${site}/${n}/at/your-crypto-pitch`), 'your crypto pitch', `${n}`);
+  }
+  for (const path of ['/14/at/', '/14/at', '//14//at//', '/14/at/---', '/014/at/']) {
+    assert.equal(clipFromUrl(`${site}${path}`), 14, path);
+    assert.equal(phraseFromUrl(`${site}${path}`), '', path);
+  }
+  assert.equal(phraseFromUrl(`${site}/14/at/Your_Q3+Roadmap%3F`), 'Your Q3 Roadmap?');
+  assert.equal(phraseFromUrl(`${site}/14/at/a/b`), 'a/b');
+  assert.equal(phraseFromUrl(`${site}/14/at/x?at=y`), 'y', '?at= wins, as on /at/');
+});
+
+test('a bad number is no laugh, and the phrase still shows', () => {
+  const site = 'https://bahahaha.com';
+  const bad = ['0', '00', '16', '99', '-3', '1.5', '1e1', '+6', '0x6', '%36', 'abc', 'at6', '99999999999999999999'];
+  for (const n of bad) {
+    assert.equal(clipFromUrl(`${site}/${n}/at/your-crypto-pitch`), 0, n);
+    assert.equal(phraseFromUrl(`${site}/${n}/at/your-crypto-pitch`), 'your crypto pitch', n);
+    assert.equal(linkFor('your crypto pitch', clipFromUrl(`${site}/${n}/at/x`)), `${site}/at/your-crypto-pitch`, n);
+  }
+  // Only /<n>/at/ carries a number: not the plain link, and not other pages.
+  for (const path of ['/at/14', '/at/14/x', '/14', '/14/', '/14/x', '/a/14/at/x', '/', '/docs/']) {
+    assert.equal(clipFromUrl(`${site}${path}`), 0, path);
+  }
+  assert.equal(phraseFromUrl(`${site}/at/14/x`), '14/x');
+  assert.equal(phraseFromUrl(`${site}/at/at/x`), 'at/x', 'a phrase may start with "at"');
+  assert.equal(clipFromUrl(`${site}/at/at/x`), 0);
+});
+
+test('a link is built with the number of its laugh, and read back the same', () => {
+  assert.equal(linkFor('your crypto pitch', 14), 'https://bahahaha.com/14/at/your-crypto-pitch');
+  assert.equal(linkFor('your-crypto-pitch', 1), 'https://bahahaha.com/1/at/your-crypto-pitch');
+  assert.equal(linkFor('', 14), 'https://bahahaha.com/14/at/');
+  assert.equal(linkFor(''), 'https://bahahaha.com/');
+  for (const n of [0, 16, -3, 1.5, NaN, undefined]) {
+    assert.equal(linkFor('x', n), 'https://bahahaha.com/at/x', String(n));
+    assert.equal(linkFor('', n), 'https://bahahaha.com/', String(n));
+  }
+  const phrases = ['your crypto pitch', 'café crème', '🚀🌕', '50% off?', 'a/b & "c"', ''];
+  for (let n = 0; n <= 15; n += 1) {
+    for (const phrase of phrases) {
+      const link = linkFor(phrase, n);
+      assert.equal(phraseFromUrl(link), phrase, link);
+      assert.equal(clipFromUrl(link), n, link);
+    }
+  }
 });
 
 test('a picture’s address names its phrase by the same rules as a link', () => {
