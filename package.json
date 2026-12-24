@@ -40,5 +40,8 @@
     "globals": "^17.15.0",
     "tailwindcss": "^4.3.5",
     "wrangler": "^4.175.0"
+  },
+  "overrides": {
+    "domutils@<4.1.0": "^4.1.0"
   }
 }
